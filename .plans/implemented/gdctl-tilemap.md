@@ -2,10 +2,10 @@
 
 ## Checklist
 
-- [ ] Bridge commands `tilemap.info|dump|solid|cell|set|erase|paint` in `addons/agent_bridge/commands/`
-- [ ] CLI commands in `tools/gdctl/`, including the ASCII renderers
-- [ ] Deno tests (`tools/gdctl/tests/tilemap_test.ts`)
-- [ ] `CLAUDE.md`: tile map commands; note that level layout is edited with `gdctl tilemap` (or the editor), not scripts
+- [x] Bridge commands `tilemap.info|dump|solid|cell|set|erase|paint` in `addons/agent_bridge/commands/`
+- [x] CLI commands in `tools/gdctl/`, including the ASCII renderers
+- [x] Deno tests (`tools/gdctl/tests/tilemap_test.ts`)
+- [x] `CLAUDE.md`: tile map commands; note that level layout is edited with `gdctl tilemap` (or the editor), not scripts
 
 **Depends on:** `gdctl-core`; `gdctl-assets` (terrain bits must be correct before `paint
 --terrain` can work).
@@ -89,3 +89,38 @@ Nothing.
 
 - Multiple layers, tile map patterns, or scene-wide find/replace of tiles.
 - Navigation layers and custom tile data.
+
+## Deviations (recorded during implementation)
+
+- **A 4×2 paint in open air is not a `#` block.** In match-corners mode Godot's solver
+  (`set_cells_terrain_connect`, the editor's connect brush) only modifies the painted cells
+  and neighbours that already hold tiles of the same terrain set; empty neighbours stay empty,
+  so the painted area's outer corners are empty. Painting `0,-6,4,2` gives eight corner/edge
+  tiles whose collision forms one solid block between the cell centres — `solid` shows all
+  eight as `+`. The test checks that, that the atlas choices equal a direct
+  `set_cells_terrain_connect` call, and that a 6×4 paint gives `#` over its inner 4×2.
+- **Painted cells do not join existing edge tiles.** The connect brush links a painted
+  cell's corner to a neighbour only when that neighbour's *centre* terrain matches;
+  `gdctl-assets` gives partial tiles centre terrain `-1` (only full tiles get `terrain = 0`),
+  so painting the two rows above the floor leaves a separate block with a ~16 px gap (consistent
+  corners, but not merged). Verified in a temp copy: with centre terrain 0 on every green
+  tile, the same paint merges into the floor. Changing that is a `tileset terrain` contract
+  change, so it is left for a follow-up; `CLAUDE.md` documents the current behaviour.
+- **Cell count is 944 and the used rect is `-31,-13,77,30`**, unchanged by `gdctl-assets`.
+- **Output details:** ASCII `dump` / `solid` records start with `origin <x>,<y> size=<w>x<h>`;
+  the grid is never truncated by `--limit` (the region is already bounded). `dump`'s
+  summary is `OK rect= cells=`; `solid`'s is `OK rect= full= partial=`. `cell` on an empty
+  cell prints `source=-1 atlas=-1,-1 alt=-1 … solid=none terrain=none`. `set` prints the
+  new cell after `OK set=1`. `terrain=<set>:<n>` uses the tile's centre terrain, or for a
+  partial tile the terrain its corner bits name. `--json` for `dump` / `cell` adds each
+  cell's corner peering bits (`corners`, TL TR BL BR).
+- **`solid` classification** samples the layer-0 collision polygons on a 2×2-per-pixel grid
+  (cached per tile): every sample covered → `full`, some → `partial`. Robust to the
+  pixel-exact (non-quadrant) polygons and to overlap.
+- **Errors beyond the contract:** `not-a-tilemap`, `no-tileset`, `unknown-source`,
+  `unknown-tile`, `unknown-terrain-set`, `unknown-terrain`, `bad-rect`, `bad-cell`,
+  `too-many-tiles` (more distinct tiles than legend characters); writes refuse instanced
+  nodes (`not-editable`, as `scene set`). `paint` takes exactly one of `--rect` / `--cells`.
+  `paint` / `erase` skip the save when nothing changed.
+- **Shared code:** `tilemap.gd` reuses `scene.gd`'s `_with_instance`, `_find_node`,
+  `_check_editable` and `_save` (pack + same-path save).
