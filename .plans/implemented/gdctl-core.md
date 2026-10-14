@@ -2,13 +2,13 @@
 
 ## Checklist
 
-- [ ] `tools/gdctl/` Deno CLI: entry point, `gdctl` shim, argument parsing, output formatting, exit codes
-- [ ] `addons/agent_bridge/` editor plugin: request/response transport, inert unless invoked
-- [ ] Enable the plugin in `project.godot`; commit the one-time `project.godot` normalization the headless editor applies
-- [ ] Commands: `project info|inputs|layers`, `scene tree|get|set|add|remove`, `check`
-- [ ] Deno tests against a temp copy of this project (`tools/gdctl/tests/`)
-- [ ] `CLAUDE.md`: a `gdctl` section (how to run it, the command list, the value syntax)
-- [ ] Existing gameplay tests still pass (`godot --headless --fixed-fps 60 -s tests/run_tests.gd`)
+- [x] `tools/gdctl/` Deno CLI: entry point, `gdctl` shim, argument parsing, output formatting, exit codes
+- [x] `addons/agent_bridge/` editor plugin: request/response transport, inert unless invoked
+- [x] Enable the plugin in `project.godot`; commit the one-time `project.godot` normalization the headless editor applies
+- [x] Commands: `project info|inputs|layers`, `scene tree|get|set|add|remove`, `check`
+- [x] Deno tests against a temp copy of this project (`tools/gdctl/tests/`)
+- [x] `CLAUDE.md`: a `gdctl` section (how to run it, the command list, the value syntax)
+- [x] Existing gameplay tests still pass (`godot --headless --fixed-fps 60 -s tests/run_tests.gd`)
 
 ## Goal
 
@@ -159,6 +159,30 @@ path; writing a resource property takes a quoted `res://` path and the bridge `l
 ## .gitignore
 
 Nothing new. Temp request/response files live in the OS temp dir.
+
+## Deviations (recorded during implementation)
+
+- **No `project.godot` normalization happened.** With Godot 4.7.2, neither the headless
+  editor nor `--import` rewrote `project.godot`; the only change committed is the new
+  `[editor_plugins]` section.
+- **Extra files** beyond the layout sketch: `addons/agent_bridge/dispatcher.gd` (request
+  routing, independent of the file transport) and `commands/common.gd` (responses, value
+  syntax); the CLI is split into `cli.ts` (registry + arg parsing), `bridge.ts`
+  (transport, project lookup), `output.ts` (conventions) and `commands/*.ts`. `GODOT` env
+  overrides the binary.
+- **`scene get` without `<prop>`** prints stored props that differ from their default;
+  `--all` (new flag) prints every stored prop. `scene tree --resolved` uses the same
+  non-default filter.
+- **Node references** (exported `Node` properties stored via `node_paths`) print as a
+  `NodePath` relative to the node, and `set` resolves a `NodePath` for them, so they
+  round-trip like other values.
+- **`scene tree` abbreviates** values longer than 80 chars as `<Type N chars>`
+  (e.g. `tile_map_data`); `scene get` and `--json` print them whole.
+- **Writes refuse nodes owned by an instanced scene** (error `not-editable`), since
+  `pack()` would silently drop the change; edit the instanced scene instead.
+- **`check` with errors** prints the compiler-format lines on stdout and
+  `ERR script-errors checked=<n> errors=<n>` on stderr (no `OK` line), exit 1.
+- **`project inputs`** omits Godot's built-in `ui_*` actions unless the project overrides them.
 
 ## Not in this plan
 
