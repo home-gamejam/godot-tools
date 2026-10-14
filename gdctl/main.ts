@@ -7,6 +7,8 @@ import { checkCommands } from "./commands/check.ts";
 import { projectCommands } from "./commands/project.ts";
 import { runCommands } from "./commands/run.ts";
 import { sceneCommands } from "./commands/scene.ts";
+import { spriteCommands } from "./commands/sprite.ts";
+import { tilesetCommands } from "./commands/tileset.ts";
 import { CommandError, EXIT_ERROR, EXIT_USAGE, UsageError } from "./output.ts";
 
 export const COMMANDS: Command[] = [
@@ -14,6 +16,8 @@ export const COMMANDS: Command[] = [
   ...sceneCommands,
   ...checkCommands,
   ...runCommands,
+  ...spriteCommands,
+  ...tilesetCommands,
 ];
 
 export async function main(argv: string[]): Promise<number> {

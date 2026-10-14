@@ -6,7 +6,7 @@ import { parseInputSpec, parseTestOutput } from "../commands/run.ts";
 import { UsageError } from "../output.ts";
 import { assert, assertEquals, exec, gdctl, must, ok, withCopy } from "./helpers.ts";
 
-const FLOOR_Y = 216; // top of the arena floor in level1
+const FLOOR_Y = 217; // top of the arena floor in level1 (art edge: 1 px below the tile midline)
 
 /** Rows of the watch table: frame -> values, parsed from `run` text output. */
 function vec(cell: string): [number, number] {

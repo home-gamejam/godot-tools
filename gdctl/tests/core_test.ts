@@ -6,7 +6,9 @@
 import { GODOT } from "../bridge.ts";
 import { assert, assertEquals, exec, gdctl, must, ok, withCopy } from "./helpers.ts";
 
-const stripIds = (s: string) => s.replace(/ unique_id=\d+/g, "");
+// First-save normalization: the editor adds unique_id= to nodes and uid= to ext_resources
+// (the latter once the referenced file has a uid, e.g. player.tscn after `sprite build`).
+const stripIds = (s: string) => s.replace(/ unique_id=\d+/g, "").replace(/ uid="uid:\/\/[a-z0-9]+"/g, "");
 
 Deno.test("project inputs lists the game's actions with their keys", () =>
   withCopy(async (dir) => {

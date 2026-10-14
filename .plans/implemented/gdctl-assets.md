@@ -2,12 +2,12 @@
 
 ## Checklist
 
-- [ ] `tools/gdctl/agentsprite.ts`: the only module that calls `agentsprite`
-- [ ] `gdctl sprite build` and `gdctl sprite check`
-- [ ] `gdctl tileset collision` and `gdctl tileset terrain`, both derived from image alpha
-- [ ] Rebuild `player/player.tscn`'s SpriteFrames and `resources/tiles.tres`'s collision + terrain with the new commands; gameplay tests still pass
-- [ ] Delete `tools/gen_level.py`; update `CLAUDE.md` (layout list, animation convention, tileset convention)
-- [ ] Deno tests (`tools/gdctl/tests/assets_test.ts`)
+- [x] `tools/gdctl/agentsprite.ts`: the only module that calls `agentsprite`
+- [x] `gdctl sprite build` and `gdctl sprite check`
+- [x] `gdctl tileset collision` and `gdctl tileset terrain`, both derived from image alpha
+- [x] Rebuild `player/player.tscn`'s SpriteFrames and `resources/tiles.tres`'s collision + terrain with the new commands; gameplay tests still pass
+- [x] Delete `tools/gen_level.py`; update `CLAUDE.md` (layout list, animation convention, tileset convention)
+- [x] Deno tests (`tools/gdctl/tests/assets_test.ts`)
 
 **Depends on:** `gdctl-core` (bridge writes, output conventions).
 
@@ -144,3 +144,56 @@ Nothing — temp exports go to the OS temp dir.
   requirement on every machine).
 - Packed sprite sheets (horizontal strips only; packed needs `export --data` rects).
 - Sprite sheets for the drone (it is drawn in code).
+
+## Deviations (recorded during implementation)
+
+- **Terrain on the whole atlas would mix colour variants.** `assets/platform-tiles.png`
+  holds four colour variants (green, red, yellow, blue) of the same 4×4 corner set, and
+  all 60 tiles exist in the atlas source. Giving every variant corner bits (the literal
+  contract) makes `set_cells_terrain_connect` pick randomly among look-alike tiles. Added
+  `tileset terrain --tiles <x0>:<y0>-<x1>:<y1>` (inclusive atlas coords; default all tiles)
+  and rebuilt with `--tiles 0:0-3:3` — the green block, the only one `level1.tscn` uses.
+  Tiles outside the range are untouched (they had no bits before). `collision` covers all
+  60 tiles (every variant is solid art).
+- **`sprite build` replaces the sheet only when its pixels differ.** A fresh export of
+  unchanged art is pixel-identical but byte-different (1202 → 2432 bytes), which would churn
+  the committed PNG. `build` exports to the OS temp dir, compares, and copies over only on a
+  difference; its summary line gains `sheet_changed=<bool>`.
+- **`sprite check` compares with `image compare --json`** (not `--exit-code`), so a
+  difference is data rather than an agentsprite failure; the result is the same.
+- **Diff line formats** for `sprite check` (contract gave examples): `anim <a> missing`,
+  `anim <a> speed=<n> expected=<n>`, `anim <a> loop=<b> expected=<b>`,
+  `anim <a> frames=<n> expected=<n>`, and per frame (Godot's 0-based index)
+  `anim <a> frame=<i> duration|region|atlas|texture=<v> expected=<v>`; `sheet changed=<n>
+  bbox=x,y,w,h`, `sheet size=WxH expected=WxH`, `sheet missing`.
+- **"Opaque" means alpha 255** (`#` in the alpha grid) for both collision and terrain;
+  partial alpha (`+`) counts as empty. The current art has no partial pixels.
+- **Terrain write details:** a tile with an opaque quadrant gets `terrain_set` set; a tile
+  with none has its bits and `terrain` cleared only if it is already in that terrain set,
+  else it is left alone. Only alternative 0 of each tile is written.
+- **Bridge commands:** `sprite.read` / `sprite.write` and `tileset.info` /
+  `tileset.collision` / `tileset.terrain` (`addons/agent_bridge/commands/sprite.gd`,
+  `tileset.gd`). The CLI does the geometry and tag maths; the bridge reads layout and
+  writes. `build` reuses existing `AtlasTexture`s for the same sheet region (stable ids).
+  File arguments (`<source>`, `--sheet`) are project-relative unless absolute; `--sheet`
+  must be inside the project. `AGENTSPRITE` env overrides the binary (tests use it for the
+  SKIP path).
+- **`sprite build` normalization on the current repo:** `player.tscn` gained `uid=` /
+  `unique_id=` fields, `"loop": true` became `"loop": 1` (Godot 4.7 stores SpriteFrames loop
+  as a loop mode; `jump` too, so this is the editor's own normalization), the default
+  `collision_mask = 1` was dropped, and `frame_3..5` moved after `frame_9` (save order
+  follows first reference). Since `player.tscn` now has a uid, `level1.tscn`'s first save
+  adds `uid=` to its `ext_resource`; `core_test.ts`'s normalization filter now strips that.
+- **Gameplay fallout of the 1 px collision change, fixed in `enemies/drone.gd`:**
+  - The floor top moved from y=216 to y=217 (the art's edge is 1 px below the tile
+    midline); `FLOOR_Y` updated in `tests/run_tests.gd` and `tools/gdctl/tests/run_test.ts`.
+  - `test_drone_paths_across_level` failed. It had only been passing by a hair (hit at
+    frame 1199 of 1200) because the drone crawled through its path at ~30 px/s: the
+    arrival slowdown (`speed ∝ distance`) applied to every 16 px waypoint. With the new
+    geometry its trajectory changed slightly and it flew, on a clear *ray*, into a gap in
+    the floating chunk that its body could not pass, ending up in grid cells marked solid,
+    where A* returns no path. Fixes: (1) slow down only for the final destination, full
+    speed through waypoints; (2) fly straight only when a body-sized shape cast
+    (`cast_motion`) is clear, not just a ray; (3) when the drone is inside a solid grid
+    cell, plan from the nearest open neighbour. The drone now reaches and hits the player
+    at ~frame 650. All 7 gameplay tests pass.
