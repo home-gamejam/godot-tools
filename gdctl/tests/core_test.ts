@@ -4,62 +4,7 @@
 //   deno test -A tools/gdctl/tests/
 
 import { GODOT } from "../bridge.ts";
-
-const GDCTL_DIR = new URL("..", import.meta.url).pathname.replace(/\/$/, "");
-const SHIM = `${GDCTL_DIR}/gdctl`;
-const PROJECT = GDCTL_DIR.replace(/\/tools\/gdctl$/, "");
-const SKIP = new Set([".git", "node_modules"]);
-
-interface Run {
-  code: number;
-  stdout: string;
-  stderr: string;
-}
-
-async function exec(cmd: string, args: string[], cwd: string, env: Record<string, string> = {}): Promise<Run> {
-  const out = await new Deno.Command(cmd, { args, cwd, env, stdout: "piped", stderr: "piped" }).output();
-  const dec = new TextDecoder();
-  return { code: out.code, stdout: dec.decode(out.stdout), stderr: dec.decode(out.stderr) };
-}
-
-async function must(cmd: string, args: string[], cwd: string): Promise<string> {
-  const r = await exec(cmd, args, cwd);
-  if (r.code !== 0) throw new Error(`${cmd} ${args.join(" ")} failed:\n${r.stdout}${r.stderr}`);
-  return r.stdout;
-}
-
-/** Copies the project to a temp dir and commits it as a baseline. */
-async function withCopy(fn: (dir: string) => Promise<void>): Promise<void> {
-  const dir = await Deno.makeTempDir({ prefix: "gdctl-test-" });
-  try {
-    const entries = [...Deno.readDirSync(PROJECT)].map((e) => e.name).filter((n) => !SKIP.has(n));
-    await must("cp", ["-a", ...entries.map((n) => `${PROJECT}/${n}`), dir], PROJECT);
-    await must("git", ["init", "-q"], dir);
-    await must("git", ["add", "-A"], dir);
-    await must("git", ["-c", "user.email=t@t", "-c", "user.name=t", "commit", "-qm", "base"], dir);
-    await fn(dir);
-  } finally {
-    await Deno.remove(dir, { recursive: true });
-  }
-}
-
-const gdctl = (dir: string, ...args: string[]) => exec(SHIM, args, dir);
-
-async function ok(dir: string, ...args: string[]): Promise<string> {
-  const r = await gdctl(dir, ...args);
-  if (r.code !== 0) throw new Error(`gdctl ${args.join(" ")} exited ${r.code}:\n${r.stdout}${r.stderr}`);
-  if (!r.stdout.startsWith("OK") && !args.includes("--json")) throw new Error(`no OK line:\n${r.stdout}`);
-  return r.stdout;
-}
-
-function assert(cond: unknown, msg: string): asserts cond {
-  if (!cond) throw new Error(msg);
-}
-
-function assertEquals<T>(actual: T, expected: T, msg = ""): void {
-  const a = JSON.stringify(actual), e = JSON.stringify(expected);
-  if (a !== e) throw new Error(`${msg}\nexpected: ${e}\nactual:   ${a}`);
-}
+import { assert, assertEquals, exec, gdctl, must, ok, withCopy } from "./helpers.ts";
 
 const stripIds = (s: string) => s.replace(/ unique_id=\d+/g, "");
 

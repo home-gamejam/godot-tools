@@ -2,13 +2,13 @@
 
 ## Checklist
 
-- [ ] `addons/agent_bridge/runtime_runner.gd`: a `-s` SceneTree script driven by a request file
-- [ ] `gdctl run` and `gdctl shot` commands in `tools/gdctl/`
-- [ ] Input timeline parser + validation
-- [ ] Rendered mode: start the virtual display with `xvfb-ensure`, capture frames
-- [ ] `gdctl test`: wrap `tests/run_tests.gd` with gdctl's output conventions
-- [ ] Deno tests (`tools/gdctl/tests/run_test.ts`)
-- [ ] `CLAUDE.md`: replace the raw `--write-movie` recipe with `gdctl shot` / `gdctl run`
+- [x] `addons/agent_bridge/runtime_runner.gd`: a `-s` SceneTree script driven by a request file
+- [x] `gdctl run` and `gdctl shot` commands in `tools/gdctl/`
+- [x] Input timeline parser + validation
+- [x] Rendered mode: start the virtual display with `xvfb-ensure`, capture frames
+- [x] `gdctl test`: wrap `tests/run_tests.gd` with gdctl's output conventions
+- [x] Deno tests (`tools/gdctl/tests/run_test.ts`)
+- [x] `CLAUDE.md`: replace the raw `--write-movie` recipe with `gdctl shot` / `gdctl run`
 
 **Depends on:** `gdctl-core` (CLI skeleton, output conventions, value syntax).
 
@@ -141,3 +141,31 @@ Nothing — default outputs go to the OS temp dir.
   follow-on).
 - A persistent game process that accepts commands while running.
 - Migrating `tests/run_tests.gd` to a framework (GUT, gdUnit4).
+
+## Deviations (recorded during implementation)
+
+- **Expressions bind scene nodes by name.** Godot's `Expression` with the scene root as
+  base instance cannot resolve `Player` in `Player.health < 5` ("Invalid named index").
+  The runner binds every scene node whose name is a valid identifier as an expression
+  input (shallowest first), so `eval` / `stop_when` use `Player.health`, `Drone._aim_point()`.
+  The request example's `"Player:health < 5"` (watch syntax) is not an expression; the
+  validation's `Player.health < 5` form is what works.
+- **Frame timing:** inputs for frame `f` are applied, then `await physics_frame` +
+  `await process_frame`; samples / evals / `stop_when` / shots observe the state after
+  step `f`, and a shot additionally awaits `frame_post_draw` of that same iteration.
+- **Watch** also accepts sub-properties (`Player:global_position:x`, via `get_indexed`).
+  Evals scheduled at or after an early stop are reported with `error="not reached …"`.
+- **Defaults not in the contract:** `run --frames 300`, `--every 30`. `--out` on `run`
+  requires a `--shot*` flag. A `--shot` frame `>= --frames` is a usage error (exit 2).
+  `shot --out` copies the PNG there and removes the temp dir.
+- **Errors beyond the contract:** malformed `--stop-when` is `bad-expression` (exit 1);
+  `--eval` without `<frame>:` exits 2.
+- **`gdctl test` on failure** follows `check`'s convention: `ok`/`FAIL` lines and failure
+  messages on stdout, `ERR test-failures passed=<n> failed=<n>` on stderr, exit 1 (no
+  `OK` line). A run that never prints `N failure(s)` is `ERR tests-crashed` with Godot's
+  last lines.
+- **Shared code:** `bridge.ts` gained `exchange()` (the request/response transport, now
+  used by both `callBridge` and the runner); `cli.ts` gained a repeatable `"list"` flag
+  kind (for `--eval`) and `Invocation.command`; the core tests' helpers moved to
+  `tools/gdctl/tests/helpers.ts` so `run_test.ts` reuses them.
+- **Determinism held:** two `shot level1.tscn` runs compare `identical=true`.

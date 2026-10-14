@@ -8,7 +8,7 @@
 import { CommandError } from "./output.ts";
 
 export const GODOT = Deno.env.get("GODOT") ?? "godot";
-const TIMEOUT_MS = 120_000;
+export const TIMEOUT_MS = 120_000;
 
 /** Walks up from `start` to the nearest directory containing project.godot. */
 export function findProject(start = Deno.cwd()): string {
@@ -68,26 +68,41 @@ export function lastLines(s: string, n = 20): string[] {
 }
 
 /** Sends one request to the editor bridge and returns its `result`. */
-export async function callBridge(
+export function callBridge(
   project: string,
   command: string,
   args: Record<string, unknown>,
 ): Promise<unknown> {
+  return exchange(["--headless", "--editor", "--path", project], { command, args });
+}
+
+/**
+ * The transport shared by the editor bridge and the runtime runner: writes `request` to a
+ * temp file, runs Godot with GDCTL_REQUEST / GDCTL_RESPONSE (plus `env`), and returns the
+ * response's `result` or throws its error.
+ */
+export async function exchange(
+  godotArgs: string[],
+  request: unknown,
+  env: Record<string, string> = {},
+  timeoutMs = TIMEOUT_MS,
+): Promise<unknown> {
   const dir = await Deno.makeTempDir({ prefix: "gdctl-" });
   try {
-    const request = `${dir}/request.json`;
-    const response = `${dir}/response.json`;
-    await Deno.writeTextFile(request, JSON.stringify({ command, args }));
-    const run = await runGodot(["--headless", "--editor", "--path", project], {
-      GDCTL_REQUEST: request,
-      GDCTL_RESPONSE: response,
-    });
+    const requestPath = `${dir}/request.json`;
+    const responsePath = `${dir}/response.json`;
+    await Deno.writeTextFile(requestPath, JSON.stringify(request));
+    const run = await runGodot(godotArgs, {
+      ...env,
+      GDCTL_REQUEST: requestPath,
+      GDCTL_RESPONSE: responsePath,
+    }, timeoutMs);
     let parsed: { ok?: boolean; result?: unknown; error?: { code: string; message: string } };
     try {
-      parsed = JSON.parse(await Deno.readTextFile(response));
+      parsed = JSON.parse(await Deno.readTextFile(responsePath));
     } catch {
       const why = run.timedOut
-        ? `Godot timed out after ${TIMEOUT_MS / 1000}s`
+        ? `Godot timed out after ${timeoutMs / 1000}s`
         : `no usable response from Godot (exit ${run.code})`;
       throw new CommandError("bridge-failed", why, lastLines(run.output));
     }

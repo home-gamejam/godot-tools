@@ -2,12 +2,15 @@
 
 import { Output, UsageError } from "./output.ts";
 
-export type FlagKind = "bool" | "string";
+/** "list" flags may repeat; their values accumulate in order. */
+export type FlagKind = "bool" | "string" | "list";
+export type FlagValue = string | boolean | string[];
 
 export interface Invocation extends Output {
   project: string;
+  command: Command;
   positionals: string[];
-  flags: Record<string, string | boolean>;
+  flags: Record<string, FlagValue>;
 }
 
 export interface Command {
@@ -25,7 +28,7 @@ const GLOBAL_FLAGS: Record<string, FlagKind> = { json: "bool", limit: "string", 
 export interface Parsed {
   command: Command;
   positionals: string[];
-  flags: Record<string, string | boolean>;
+  flags: Record<string, FlagValue>;
   json: boolean;
   limit: number;
 }
@@ -46,7 +49,7 @@ export function parse(commands: Command[], argv: string[]): Parsed {
 
   const spec = { ...GLOBAL_FLAGS, ...(command.flags ?? {}) };
   const positionals: string[] = [];
-  const flags: Record<string, string | boolean> = {};
+  const flags: Record<string, FlagValue> = {};
   for (let i = 0; i < rest.length; i++) {
     const arg = rest[i];
     if (arg === "--") {
@@ -70,7 +73,8 @@ export function parse(commands: Command[], argv: string[]): Parsed {
     } else {
       const value = eq >= 0 ? arg.slice(eq + 1) : rest[++i];
       if (value === undefined) throw new UsageError(`--${name} needs a value`, command.usage);
-      flags[name] = value;
+      if (kind === "list") flags[name] = [...((flags[name] as string[] | undefined) ?? []), value];
+      else flags[name] = value;
     }
   }
   if (!flags.help) {

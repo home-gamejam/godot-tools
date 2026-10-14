@@ -9,7 +9,6 @@ depends on.
 
 | Order | Plan | Summary | Depends on |
 |---|---|---|---|
-| 2 | [gdctl-run](pending/gdctl-run.md) | Run a scene with scripted input, watch values, eval, screenshots on the virtual display; `gdctl test` | gdctl-core |
 | 3 | [gdctl-assets](pending/gdctl-assets.md) | SpriteFrames from Aseprite tags with a drift check; tile collision and terrain bits from tile alpha; retire `tools/gen_level.py` | gdctl-core |
 | 4 | [gdctl-tilemap](pending/gdctl-tilemap.md) | Read tile maps (info, ASCII dump, solidity view, cell) and edit them (set, erase, terrain paint) | gdctl-core, gdctl-assets |
 
@@ -23,3 +22,4 @@ depends on.
 | Plan | Summary | Status |
 |---|---|---|
 | [gdctl-core](implemented/gdctl-core.md) | CLI skeleton, editor-bridge transport, output and value conventions, `project` / `scene` / `check` commands | ✅ Done |
+| [gdctl-run](implemented/gdctl-run.md) | Run a scene with scripted input, watch values, eval, screenshots on the virtual display; `gdctl test` | ✅ Done |

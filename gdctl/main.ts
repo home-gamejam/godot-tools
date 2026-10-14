@@ -5,10 +5,16 @@ import { findProject } from "./bridge.ts";
 import { type Command, parse, usageAll } from "./cli.ts";
 import { checkCommands } from "./commands/check.ts";
 import { projectCommands } from "./commands/project.ts";
+import { runCommands } from "./commands/run.ts";
 import { sceneCommands } from "./commands/scene.ts";
 import { CommandError, EXIT_ERROR, EXIT_USAGE, UsageError } from "./output.ts";
 
-export const COMMANDS: Command[] = [...projectCommands, ...sceneCommands, ...checkCommands];
+export const COMMANDS: Command[] = [
+  ...projectCommands,
+  ...sceneCommands,
+  ...checkCommands,
+  ...runCommands,
+];
 
 export async function main(argv: string[]): Promise<number> {
   if (argv.length === 0 || argv[0] === "--help" || argv[0] === "help") {
