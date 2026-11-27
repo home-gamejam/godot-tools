@@ -18,7 +18,7 @@ completed plans are kept as written there: read `gdctl` as `gdcli`, `tools/gdctl
 | Order | Plan | Summary | Depends on |
 |---|---|---|---|
 | 1 | [gdcli-addon](pending/gdcli-addon.md) | `gdcli addon install / sync / status` (the addon read from beside the CLI); a bridge version check (`addon-outdated`); group help; both users switched over | — |
-| 2 | [gdcli-release](pending/gdcli-release.md) | `deno compile` binaries with the addon bundled, `gdcli --version`, a `curl \| bash` installer (`install.sh`, also `--from-source`), a tag-driven release workflow. Host settled at the start: GitHub Releases if the repo is public, Cloudflare R2 if private | 1 |
+| 2 | [gdcli-release](pending/gdcli-release.md) | `deno compile` binaries with the addon bundled, `gdcli --version`, a `curl \| bash` installer (`install.sh`, also `--from-source`), a tag-driven release workflow. Published on GitHub Releases of the public `home-gamejam/godot-tools` (MIT). Has a user step (create the repo) | 1 |
 | 3 | [gdcli-check-autoloads](pending/gdcli-check-autoloads.md) | `check` resolves autoload names, so it works on projects built around autoloads (mantle-godot) | — |
 | 4 | [gdcli-test-runner](pending/gdcli-test-runner.md) | Suites named in a project's `gdcli.json`; `gdcli test [<suite>...]`; `ok`/`FAIL` lines optional (else the exit code) | — |
 | 5 | [gdcli-runtime-solid](pending/gdcli-runtime-solid.md) | `run --solid <layer>[@rect] [--mask <layers>]`: the physics space after the run as `tilemap solid`'s grid | — |

@@ -2,12 +2,13 @@
 
 ## Checklist
 
-- [ ] **Settle at the start, with the user:** the repo's visibility and so the host (see "Hosting"); fill in `release_dir` for it
+- [ ] Going public: `LICENSE` (MIT), docs read well to a stranger (see "Going public")
+- [ ] **User:** create the empty public repo `home-gamejam/godot-tools` on GitHub; then add it as `origin` and push `main`
 - [ ] `gdcli/version.ts` and `gdcli --version`
 - [ ] `deno task build`: `dist/gdcli/<target>/gdcli` for the four targets, addon included; `dist/gdcli/SHA256SUMS`
 - [ ] The compiled binary runs `addon install` from its bundled files (checked on linux-x86_64 here)
 - [ ] `install.sh` at the repo root: the `curl | bash` installer, plus `--from-source` for a checkout
-- [ ] `.github/workflows/release-gdcli.yml`: a `gdcli-v*` tag builds and publishes to the chosen host
+- [ ] `.github/workflows/release-gdcli.yml`: a `gdcli-v*` tag builds and publishes a GitHub release
 - [ ] First release published; the installer run from its URL in a clean container installs it
 - [ ] Docs: root README "Install", `gdcli/README.md` "Using it in a project", the skill's "Find it", `CLAUDE.md` (how to cut a release)
 
@@ -18,7 +19,7 @@ the repo and Deno. After this plan, one command installs a standalone `gdcli` bi
 carries its own addon:
 
 ```sh
-curl -fsSL <release dir>/install.sh | bash
+curl -fsSL https://raw.githubusercontent.com/home-gamejam/godot-tools/main/install.sh | bash
 ```
 
 and a devcontainer can mount `dist/gdcli/<target>/` the way it mounts agentsprite's
@@ -37,19 +38,37 @@ and a devcontainer can mount `dist/gdcli/<target>/` the way it mounts agentsprit
   godot-tools release on their own.
 - **No sudo.** Installs into a user bin dir.
 
-## Hosting (choose at the start)
+## Hosting (settled 2026-11-27, with the user)
 
-Cloudflare Pages and Workers static assets cap files at 25 MiB, so they can't hold the
-binaries. The two that fit, both free:
+**A public GitHub repo, `home-gamejam/godot-tools`, MIT licensed; binaries on its GitHub
+Releases.** Anonymous downloads, free. (Cloudflare Pages / Workers cap files at 25 MiB, too
+small; R2 was the fallback for a private repo.)
 
-| Repo | Host | `release_dir <tool> <version>` | Notes |
-|---|---|---|---|
-| Public | **GitHub Releases** | `https://github.com/<owner>/godot-tools/releases/download/<tool>-v<version>` | Anonymous downloads. `latest`: a rolling `<tool>-latest` release, its assets replaced on each publish (`gh release upload --clobber`). |
-| Private | **Cloudflare R2**, a public bucket on a custom domain (a subdomain of a zone already on Cloudflare) | `https://<domain>/<tool>/v<version>` and `https://<domain>/<tool>/latest` | Free tier: 10 GB stored, no egress fees. Keep the last few versions per tool. The `r2.dev` URL is rate-limited: use the custom domain. Uploaded with `wrangler r2 object put` from CI (a Cloudflare API token as a repository secret). |
+- **Versioned release:** tag and release `<tool>-v<version>`; files at
+  `https://github.com/home-gamejam/godot-tools/releases/download/<tool>-v<version>/<file>`.
+- **Latest:** a rolling release `<tool>-latest`, marked pre-release (so the repo's
+  "Latest" badge stays on a versioned release), its assets replaced on each publish
+  (`gh release upload --clobber`) and its tag moved to the new commit. GitHub's own
+  `releases/latest` can't be used: with per-tool tags it means "the newest release of any
+  tool".
+- So `release_dir <tool> <version>` is
+  `https://github.com/home-gamejam/godot-tools/releases/download/<tool>-v<version>`, and
+  for `latest`, `.../download/<tool>-latest`.
+- **The installer itself** is served from `main`:
+  `https://raw.githubusercontent.com/home-gamejam/godot-tools/main/install.sh`. It's also
+  attached to each release, so a pinned version's installer stays fetchable.
 
-A private repo's GitHub release isn't reachable by plain `curl` (it needs a token); if the
-repo is private, R2 is the host. Either way, `install.sh` is published inside each release
-dir, so the one-liner is `curl -fsSL <release dir for latest>/install.sh | bash`.
+## Going public
+
+- `LICENSE`: MIT, copyright the repo's author (the git author name), 2026.
+- The history moved from space-platformer-2 is published as is; its commits carry the
+  author's GitHub commit email (already public on their other repos).
+- Docs: the root README opens with what the tools are and the install one-liner, for
+  someone who has never seen this setup. Devcontainer paths (`/workspaces/...`) and the
+  author's own games stay where they explain something (the users section, the skill's
+  fallback path), described as this author's setup, not requirements.
+- No secrets: the release workflow uses only the built-in `GITHUB_TOKEN`
+  (`permissions: contents: write`).
 
 ## Existing touchpoints
 
@@ -86,7 +105,7 @@ The release workflow refuses a tag that doesn't equal `gdcli-v<GDCLI_VERSION>`.
   `<target>/gdcli`.
 - Cross-compiles from Linux; no Mac needed.
 
-### Published files (one release dir per version)
+### Published files (one release per version, plus the rolling latest)
 
 ```
 gdcli-<target>     the binary, one per target
@@ -97,8 +116,8 @@ install.sh         this release's installer
 ### `install.sh`
 
 ```sh
-curl -fsSL <release dir>/install.sh | bash
-curl -fsSL <release dir>/install.sh | bash -s -- [--version <v>] [--bin-dir <dir>] [<tool>...]
+curl -fsSL https://raw.githubusercontent.com/home-gamejam/godot-tools/main/install.sh | bash
+curl -fsSL https://raw.githubusercontent.com/home-gamejam/godot-tools/main/install.sh | bash -s -- [--version <v>] [--bin-dir <dir>] [<tool>...]
 ./install.sh --from-source [--bin-dir <dir>] [<tool>...]     # from a checkout: symlink, no download
 ```
 
@@ -113,8 +132,10 @@ curl -fsSL <release dir>/install.sh | bash -s -- [--version <v>] [--bin-dir <dir
   checkout the script sits in), replacing a link but refusing to replace a regular file.
   Needs `deno`.
 - **Bin dir:** `--bin-dir`, else `$GODOT_TOOLS_BIN`, else `~/.local/bin` (created).
-- **Base URL override:** `GODOT_TOOLS_BASE_URL` replaces the host part of `release_dir`,
-  for testing against a local server or a mirror.
+- **Base URL override:** `GODOT_TOOLS_BASE_URL` replaces
+  `https://github.com/home-gamejam/godot-tools/releases/download`, for testing against a
+  local server or a mirror (the layout under it stays `<tool>-v<version>/` and
+  `<tool>-latest/`).
 - **Output:** per tool `OK <tool>=<path> version=<v>` (from running `<tool> --version`),
   then warnings: `<bin dir>` not on PATH (with the line to add), `godot` not on PATH.
   Errors go to stderr as `ERR <code> <message>`, exit 1.
@@ -124,9 +145,9 @@ curl -fsSL <release dir>/install.sh | bash -s -- [--version <v>] [--bin-dir <dir
 
 `.github/workflows/release-gdcli.yml`, on a pushed tag `gdcli-v*`: check the tag against
 `GDCLI_VERSION`, `deno task build`, run the compiled linux-x86_64 binary's
-`--version`, publish the files above to the chosen host (and, on GitHub, move
-`gdcli-latest`; on R2, copy into `gdcli/latest/`). Actions pinned by commit, as in
-handheld-games' deploy workflow. Free-plan minutes are ample (one short job per release).
+`--version`, create the `gdcli-v<version>` release with the files above (`gh`, which the
+runners have), then update `gdcli-latest`. Actions pinned by commit, as in
+handheld-games' deploy workflow. Public repos have unlimited Actions minutes.
 
 ## Concept boundaries
 
@@ -145,8 +166,8 @@ handheld-games' deploy workflow. Free-plan minutes are ample (one short job per 
 - `install.sh` against a local server (`GODOT_TOOLS_BASE_URL`, serving a release dir
   built from `dist/`): installs into a temp bin dir, prints the `OK` line, is idempotent;
   a corrupted binary fails with `checksum-mismatch`; `--from-source` makes a working link.
-- After the first real release: the one-liner from the release URL installs gdcli in a
-  clean container.
+- After the first real release (`gdcli-v0.1.0`): the one-liner installs it in a clean
+  container, and `--version 0.1.0` installs the same file.
 
 ## .gitignore
 
