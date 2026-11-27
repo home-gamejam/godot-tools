@@ -21,7 +21,7 @@ completed plans are kept as written there: read `gdctl` as `gdcli`, `tools/gdctl
 | 3 | [gdcli-check-autoloads](pending/gdcli-check-autoloads.md) | `check` resolves autoload names, so it works on projects built around autoloads (mantle-godot) | — |
 | 4 | [gdcli-test-runner](pending/gdcli-test-runner.md) | Suites named in a project's `gdcli.json`; `gdcli test [<suite>...]`; `ok`/`FAIL` lines optional (else the exit code) | — |
 | 5 | [gdcli-runtime-solid](pending/gdcli-runtime-solid.md) | `run --solid <layer>[@rect] [--mask <layers>]`: the physics space after the run as `tilemap solid`'s grid | — |
-| 6 | [gdcli-skill-install](pending/gdcli-skill-install.md) | The skill and this repo mounted into each project's devcontainer through `devc config` (`devc:skills`, `devc:source`); project docs trimmed to their specifics. Has a user step (the picker, a rebuild) | 1–5 (so the skill describes what's built) |
+| 6 | [gdcli-skill-install](pending/gdcli-skill-install.md) | The skill and this repo mounted into each project's devcontainer through `devc config` (`devc:skills`, `devc:source`); project docs trimmed to their specifics. Has a user step (the picker, a rebuild) | 1, 3–5 (so the skill describes what's built; not release, which may be deferred) |
 
 ## Not Ready
 
