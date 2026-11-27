@@ -2,13 +2,13 @@
 
 ## Checklist
 
-- [ ] `gdcli.json` at the project root, read by the CLI (it's gdcli's own file, not Godot's)
-- [ ] `gdcli test [<suite>...]`: the named suites, or every suite; with no `gdcli.json`, today's `res://tests/run_tests.gd`
-- [ ] Result from `ok` / `FAIL` lines when a suite prints them, else from Godot's exit code
-- [ ] Fixture: a `gdcli.json` with two suites (one with lines, one exit-code only) in a test copy; the fixture's own default suite still runs with no file
-- [ ] Tests for each case below
-- [ ] README (the `test` row, a `gdcli.json` section) and the skill
-- [ ] handheld-games' `games/mantle-godot`: a `gdcli.json` for its suites (`smoke`, `combat`, `shot`), checked with `gdcli test smoke`; its README says so
+- [x] `gdcli.json` at the project root, read by the CLI (it's gdcli's own file, not Godot's)
+- [x] `gdcli test [<suite>...]`: the named suites, or every suite; with no `gdcli.json`, today's `res://tests/run_tests.gd`
+- [x] Result from `ok` / `FAIL` lines when a suite prints them, else from Godot's exit code
+- [x] Fixture: a `gdcli.json` with two suites (one with lines, one exit-code only) in a test copy; the fixture's own default suite still runs with no file
+- [x] Tests for each case below
+- [x] README (the `test` row, a `gdcli.json` section) and the skill
+- [x] handheld-games' `games/mantle-godot`: a `gdcli.json` for its suites (`smoke`, `combat`, `shot`), checked with `gdcli test smoke`; its README says so
 
 ## Goal
 
@@ -99,6 +99,25 @@ everywhere.
   a `FAIL` line failing a suite that exited 0; a bad `gdcli.json` (exit 1).
 - From `games/mantle-godot`: `gdcli test smoke` passes; with a check in `tests/smoke.gd`
   broken on purpose it fails and shows the output's tail (then restore it).
+
+## As built (2026-11-27)
+
+- **Two more optional suite keys,** found from mantle: `env` (environment variables for
+  the launch: mantle's tests pick their stage from `SMOKE_STAGE`, `COMBAT`, `SHOT_*`) and
+  `realtime` (`true`: no `--fixed-fps 60`; mantle's smoke stages fail under fixed fps
+  and pass in real time, as `scripts/smoke.sh` runs them). A rendered suite also gets
+  `--rendering-driver opengl3 --audio-driver Dummy` and the display, as `run --shot` does.
+- **Mantle's smoke is four launches** (`smoke.sh`'s stages share the save in `user://`),
+  so its `gdcli.json` has `smoke-fresh`, `smoke-main`, `smoke-continue`, `smoke-jump`,
+  `combat`, `shot` rather than one `smoke`; checked with `gdcli test smoke-fresh
+  smoke-main smoke-continue smoke-jump` (and with a check in `tests/smoke.gd` broken on
+  purpose: `suite smoke-main FAIL` and the output's tail). Its `  ok   <sentence>` lines
+  aren't the one-word `ok <test>` format, so its suites are judged by exit code.
+- **`runGodot` keeps stdout and stderr in the order written** (it used to append stderr
+  after stdout), so a failed suite's tail shows a game's checks among its logs.
+- A timed-out suite is `suite <name> FAIL timed-out` (`"error": "timed-out"` in
+  `--json`; a crash is `"error": "crashed"`). An unknown suite is a `CommandError` with
+  exit 2 (`CommandError` now takes an exit code).
 
 ## .gitignore
 

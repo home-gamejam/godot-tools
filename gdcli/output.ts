@@ -9,9 +9,9 @@ export const EXIT_OK = 0;
 export const EXIT_ERROR = 1;
 export const EXIT_USAGE = 2;
 
-/** A failed command: printed as `ERR <code> <message>`, exit 1. */
+/** A failed command: printed as `ERR <code> <message>`, exit 1 (or `exit`). */
 export class CommandError extends Error {
-  constructor(public code: string, message: string, public detail: string[] = []) {
+  constructor(public code: string, message: string, public detail: string[] = [], public exit = 1) {
     super(message);
   }
 }

@@ -1,12 +1,13 @@
 // `run`, `shot`, `test` — run a scene with scripted input through the runtime runner
 // (addon/agent_bridge/runtime_runner.gd, a `-s` script: reads only, never saves), and
-// wrap the gameplay test suite.
+// run the project's test suites (`gdcli.json`, config.ts).
 //
 // Headless unless screenshots are requested; rendered mode uses the persistent virtual
 // display from `xvfb-ensure` and never passes --headless (it forces the dummy renderer).
 
 import { exchange, lastLines, resPath, runGodot, TIMEOUT_MS } from "../bridge.ts";
 import type { Command, Invocation } from "../cli.ts";
+import { loadSuites, type Suite } from "../config.ts";
 import { CommandError, kv, printJson, printOk, table, UsageError } from "../output.ts";
 
 const RUNNER = "res://addons/agent_bridge/runtime_runner.gd";
@@ -237,30 +238,29 @@ export const runCommands: Command[] = [
   },
   {
     path: ["test"],
-    usage: "test",
-    summary: "run the gameplay tests (tests/run_tests.gd) headless",
-    positionals: { min: 0, max: 0 },
+    usage: "test [<suite>...]",
+    summary: "run the project's test suites (gdcli.json; default: res://tests/run_tests.gd)",
+    positionals: { min: 0, max: Infinity },
     async run(inv) {
-      const run = await runGodot(
-        ["--headless", "--fixed-fps", "60", "--path", inv.project, "-s", "res://tests/run_tests.gd"],
-        {},
-        TIMEOUT_MS * 3,
-      );
-      const r = parseTestOutput(run.output);
-      if (!r.finished) {
-        const why = run.timedOut ? "tests timed out" : `tests did not finish (godot exit ${run.code})`;
-        throw new CommandError("tests-crashed", why, lastLines(run.output));
-      }
-      const passed = r.results.filter((t) => t.ok).length;
-      const failed = r.results.length - passed;
-      if (inv.json) return printJson({ passed, failed, results: r.results, failures: r.failures }), failed ? 1 : 0;
-      const lines = [...r.results.map((t) => t.line), ...r.failures];
-      if (failed === 0 && r.failures.length === 0) {
-        printOk(inv, { passed, failed }, lines);
+      const all = loadSuites(inv.project);
+      const suites = inv.positionals.map((name) => {
+        const s = all.find((x) => x.name === name);
+        if (!s) {
+          throw new CommandError("unknown-suite", `${name} (suites: ${all.map((x) => x.name).join(", ")})`, [], 2);
+        }
+        return s;
+      });
+      const reports: SuiteReport[] = [];
+      for (const suite of suites.length ? suites : all) reports.push(await runSuite(inv.project, suite));
+      const failed = reports.filter((r) => !r.ok).length;
+      if (inv.json) return printJson({ suites: reports }), failed ? 1 : 0;
+      const lines = reports.flatMap(suiteLines);
+      if (failed === 0) {
+        printOk(inv, { suites: reports.length, passed: reports.length, failed }, lines);
         return 0;
       }
       console.log(lines.join("\n"));
-      console.error(`ERR test-failures ${kv({ passed, failed })}`);
+      console.error(`ERR test-failures ${kv({ suites: reports.length, failed })}`);
       return 1;
     },
   },
@@ -268,6 +268,64 @@ export const runCommands: Command[] = [
 
 function absolute(path: string): string {
   return path.startsWith("/") ? path : `${Deno.cwd()}/${path}`;
+}
+
+export interface SuiteReport {
+  name: string;
+  ok: boolean;
+  /** Why a suite failed without a verdict of its own. */
+  error?: "crashed" | "timed-out";
+  passed?: number;
+  failed?: number;
+  results: { name: string; ok: boolean; line: string }[];
+  failures: string[];
+  /** The last lines of Godot's output, when a suite failed with no `FAIL` line to show. */
+  tail?: string[];
+}
+
+/** The Godot command line for a suite (after the binary). */
+export function suiteArgs(project: string, suite: Suite): string[] {
+  const args = suite.rendered ? ["--rendering-driver", "opengl3", "--audio-driver", "Dummy"] : ["--headless"];
+  if (!suite.realtime) args.push("--fixed-fps", "60");
+  args.push("--path", project);
+  if (suite.script !== undefined) args.push("-s", resPath(suite.script));
+  else args.push(resPath(suite.scene!));
+  if (suite.args.length) args.push("--", ...suite.args);
+  return args;
+}
+
+/** Runs one suite: one Godot launch, judged by its `ok` / `FAIL` lines and exit code. */
+export async function runSuite(project: string, suite: Suite): Promise<SuiteReport> {
+  const env = { ...suite.env };
+  if (suite.rendered) env.DISPLAY = await ensureDisplay();
+  const run = await runGodot(suiteArgs(project, suite), env, suite.timeout * 1000);
+  return judgeSuite(suite.name, run.output, run.code, run.timedOut);
+}
+
+/**
+ * A suite passes when Godot exits 0 and printed no `FAIL` line. Lines but no
+ * `N failure(s)` line and a non-zero exit is a crash.
+ */
+export function judgeSuite(name: string, output: string, code: number, timedOut = false): SuiteReport {
+  const t = parseTestOutput(output);
+  const report: SuiteReport = { name, ok: false, results: t.results, failures: t.failures };
+  const lined = t.results.length > 0;
+  if (lined) {
+    report.passed = t.results.filter((r) => r.ok).length;
+    report.failed = t.results.length - report.passed;
+  }
+  if (timedOut) report.error = "timed-out";
+  else if (lined && !t.finished && code !== 0) report.error = "crashed";
+  report.ok = !report.error && code === 0 && !report.failed;
+  if (!report.ok && (report.error || !report.failed)) report.tail = lastLines(output);
+  return report;
+}
+
+/** A suite's text output: its header line, its `ok` / `FAIL` lines, failures, the tail. */
+export function suiteLines(r: SuiteReport): string[] {
+  const verdict = r.ok ? "ok" : r.error ? `FAIL ${r.error}` : "FAIL";
+  const counts = r.passed !== undefined ? ` ${kv({ passed: r.passed, failed: r.failed! })}` : "";
+  return [`suite ${r.name} ${verdict}${counts}`, ...r.results.map((t) => t.line), ...r.failures, ...(r.tail ?? [])];
 }
 
 export interface TestOutput {

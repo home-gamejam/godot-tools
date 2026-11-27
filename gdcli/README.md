@@ -64,7 +64,7 @@ Needs `godot` (4.7; `GODOT` overrides the binary) and `deno` on PATH; `run --sho
 | `check [<path>...]` | compile `.gd` files in one headless editor, with the project's autoloads and global classes resolved (default: all except `addons/`); errors as `error res://x.gd:N: msg` |
 | `run <scene> [--frames N] [--input <spec>] [--watch <a,b,…>] [--every K] [--eval <frame>:<expr>]... [--stop-when <expr>] [--shot <f1,f2,…> \| --shot-every K] [--debug-collisions] [--out <dir>]` | run a scene (never saves): table of watched values, eval results, saved frames |
 | `shot <scene> [--frame N] [--input <spec>] [--debug-collisions] [--out <path.png>]` | render one frame (default 30) to a PNG; `OK path=<png>` |
-| `test` | run `res://tests/run_tests.gd`; `ok`/`FAIL` lines, failures, `OK passed=<n> failed=<n>` |
+| `test [<suite>...]` | run the project's test suites (`gdcli.json`, below; without one, `res://tests/run_tests.gd` as `default`), every one or those named, in order: per suite `suite <name> ok\|FAIL [crashed\|timed-out] [passed=<n> failed=<n>]`, its `ok`/`FAIL` lines and failures (or the output's last 20 lines); `OK suites=<n> passed=<n> failed=0`, else `ERR test-failures suites=<n> failed=<n>` |
 | `sprite build <src.aseprite> --sheet <png> --scene <scene> --node <node>` | export the horizontal sheet (replaced only if pixels differ) and write one `SpriteFrames` animation per Aseprite tag (lowercased); other animations are kept. Needs agentsprite |
 | `sprite check <src.aseprite> --sheet <png> --scene <scene> --node <node>` | drift check of sheet pixels + tag animations; `OK drift=false`, or `drift=true` + one line per difference and exit 1; `SKIP` without agentsprite |
 | `tileset collision <tileset.tres> [--source <id>] [--layer <n>]` | replace every tile's collision with rectangles covering exactly its opaque (alpha 255) pixels. Needs agentsprite |
@@ -104,12 +104,51 @@ Needs `godot` (4.7; `GODOT` overrides the binary) and `deno` on PATH; `run --sho
   to rendered mode on the display. Screenshots go to the OS temp dir, never inside the
   project (Godot would import them). Look at one with an image viewer (an agent: its
   file-reading tool); compare two with `agentsprite image compare <a.png> <b.png>`.
+- **`test`**: each suite is one Godot launch, `godot --headless --fixed-fps 60 --path
+  <project>` (see `rendered` / `realtime` below) then `-s <script>` or `<scene>`, then `-- <args...>`. A suite may print
+  `ok <test>` / `FAIL <test>` lines (one word a test; `<test>: <message>` lines are its
+  failures; a last `N failure(s)` line says it finished); when it prints none, its
+  verdict is Godot's exit code. It passes when Godot exits 0 and no `FAIL` line was
+  printed; lines without `N failure(s)` and a non-zero exit are `crashed`.
 - **`tilemap`**: cells are map coordinates `x,y` (x right, y down), rects `x,y,w,h` in
   cells. `dump` / `solid` without `--rect` read the used rect, refused
   (`region-too-large`) beyond 200×200 cells. Match-corners painting only joins cells
   painted together: a painted area's outer edge is half-cell corner pieces, so a fully
   solid `w×h` block needs a `(w+2)×(h+2)` paint, and painted cells don't merge with
   existing edge tiles. Check the result with `tilemap solid`.
+
+## `gdcli.json`
+
+A project's gdcli config, plain JSON beside `project.godot` (gdcli's file, not Godot's;
+commit it). Today it names the test suites `gdcli test` runs, in the file's order:
+
+```json
+{
+  "tests": {
+    "gameplay": { "script": "res://tests/run_tests.gd" },
+    "smoke": {
+      "scene": "res://main.tscn",
+      "args": ["--test=res://tests/smoke.gd"],
+      "env": { "STAGE": "main" },
+      "timeout": 120
+    },
+    "look": { "scene": "res://main.tscn", "args": ["--frames=60"], "rendered": true },
+    "slow": { "scene": "res://main.tscn", "args": ["--frames=600"], "realtime": true }
+  }
+}
+```
+
+- A suite name is `[a-z0-9-]+`, and has exactly one of `script` (run with `-s`) or
+  `scene` (run as the main scene).
+- Optional: `args` (user args, after `--`), `env` (environment variables for the
+  launch), `timeout` (seconds, default 360), `rendered` (`true`: on the display from
+  `xvfb-ensure` with `--rendering-driver opengl3 --audio-driver Dummy`, not `--headless`),
+  `realtime` (`true`: no `--fixed-fps 60`, so Godot runs in real time; for checks that
+  depend on it).
+- A malformed file, an unknown key, or a suite with neither or both of `script` / `scene`
+  is `ERR bad-config gdcli.json: <what>`; an unknown suite name `ERR unknown-suite`
+  (exit 2). Without the file (or its `tests`), the one suite is `default`,
+  `res://tests/run_tests.gd`.
 
 ## Developing
 

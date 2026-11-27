@@ -66,7 +66,10 @@ export interface RunResult {
   timedOut: boolean;
 }
 
-/** Runs Godot with a timeout, capturing combined stdout/stderr. */
+/**
+ * Runs Godot with a timeout, capturing stdout and stderr as one text in the order Godot
+ * wrote them (chunk by chunk), so a failure's last lines show both.
+ */
 export async function runGodot(
   args: string[],
   env: Record<string, string> = {},
@@ -79,13 +82,14 @@ export async function runGodot(
   } catch (e) {
     throw new CommandError("godot-missing", `cannot run ${GODOT}: ${(e as Error).message}`);
   }
-  const out = await child.output();
-  const dec = new TextDecoder();
-  return {
-    code: out.code,
-    output: stripAnsi(dec.decode(out.stdout) + dec.decode(out.stderr)),
-    timedOut: signal.aborted,
+  const chunks: string[] = [];
+  const collect = async (stream: ReadableStream<Uint8Array>) => {
+    const dec = new TextDecoder();
+    for await (const bytes of stream) chunks.push(dec.decode(bytes, { stream: true }));
+    chunks.push(dec.decode());
   };
+  const [status] = await Promise.all([child.status, collect(child.stdout), collect(child.stderr)]);
+  return { code: status.code, output: stripAnsi(chunks.join("")), timedOut: signal.aborted };
 }
 
 export function stripAnsi(s: string): string {

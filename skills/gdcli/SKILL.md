@@ -33,6 +33,7 @@ and `ext_resource` ids, so prefer it over editing Godot's text formats by hand.
 | See or change a tile map | `tilemap info`, `tilemap dump` (ASCII grid), `tilemap cell`, `tilemap set / erase / paint` |
 | What collides on a tile map | `tilemap solid` (TileSet collision only) |
 | Does a behaviour work | `run <scene> --frames N --input <spec> --watch <node:prop,...>`, `--eval`, `--stop-when` |
+| Run the project's tests | `test` (every suite in `gdcli.json`), `test <suite>...`; no `gdcli.json`: `res://tests/run_tests.gd` |
 | What it looks like | `shot <scene> --frame N` (then read the PNG), `run ... --shot 0,30,60` |
 | Parse and compile errors | `check` (autoload names resolve) |
 | Is the project's addon current | `addon status`; `addon sync` to update it, `addon install` the first time |
@@ -51,6 +52,12 @@ and `ext_resource` ids, so prefer it over editing Godot's text formats by hand.
   deterministic). `--input "0-59:move_right 20:jump"` holds input actions over inclusive
   frame ranges. `--eval` / `--stop-when` are Godot `Expression`s with scene nodes bound by
   name (`"Player.health < 5"`).
+
+- **`test`** runs each suite named in the project's `gdcli.json` (`"tests": {"<name>":
+  {"script" | "scene", "args", "env", "timeout", "rendered", "realtime"}}`, gdcli's file, beside
+  `project.godot`) as one Godot launch: `suite <name> ok|FAIL` per suite, then its
+  `ok <test>` / `FAIL <test>` lines, or the output's tail when it failed with none. A
+  suite that prints no such lines passes or fails on Godot's exit code.
 
 ## Pitfalls
 

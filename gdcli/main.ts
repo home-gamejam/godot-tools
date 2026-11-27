@@ -52,7 +52,7 @@ export async function main(argv: string[]): Promise<number> {
     if (e instanceof CommandError) {
       console.error(`ERR ${e.code} ${e.message}`);
       for (const line of e.detail) console.error(line);
-      return EXIT_ERROR;
+      return e.exit;
     }
     console.error(`ERR internal ${(e as Error).stack ?? e}`);
     return EXIT_ERROR;

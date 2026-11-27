@@ -2,7 +2,7 @@
 //
 //   deno test -A gdcli/tests/run_test.ts
 
-import { parseInputSpec, parseTestOutput } from "../commands/run.ts";
+import { judgeSuite, parseInputSpec, parseTestOutput, suiteArgs, suiteLines } from "../commands/run.ts";
 import { UsageError } from "../output.ts";
 import { assert, assertEquals, exec, gdcli, must, ok, withCopy } from "./helpers.ts";
 
@@ -135,10 +135,185 @@ Deno.test("run errors: unknown action/scene exit 1, malformed spec exits 2", () 
     await clean(dir);
   }));
 
-Deno.test("gdcli test reports the gameplay suite", () =>
+Deno.test("gdcli test with no gdcli.json runs the fixture's suite as `default`", () =>
   withCopy(async (dir) => {
     const out = await ok(dir, "test");
-    assertEquals(out.split("\n")[0], "OK passed=7 failed=0", out);
+    const lines = out.split("\n");
+    assertEquals(lines.slice(0, 2), ["OK suites=1 passed=1 failed=0", "suite default ok passed=7 failed=0"], out);
     assert(/^ok {3}test_player_lands_on_floor$/m.test(out), out);
     await clean(dir);
   }));
+
+// Suites written into the test copy (not the fixture): `lines.gd` prints `ok` / `FAIL`
+// lines, `plain.gd` (and the scene `plain.tscn`) only exits with `--code=N`.
+const SUITE_FILES: Record<string, string> = {
+  "tests/lines.gd": `extends SceneTree
+
+func _initialize() -> void:
+	var args := OS.get_cmdline_user_args()
+	print("ok   test_a")
+	if "--crash" in args:
+		quit(1)
+		return
+	if "--fail" in args:
+		print("FAIL test_b")
+		printerr("test_b: broke")
+		print("1 failure(s)")
+	else:
+		print("ok   test_b")
+		print("0 failure(s)")
+	quit(0)
+`,
+  "tests/plain.gd": `extends SceneTree
+
+func _initialize() -> void:
+	print("plain suite: say=%s" % OS.get_environment("PLAIN_SAY"))
+	if "--hang" in OS.get_cmdline_user_args():
+		return
+	var code := 0
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--code="):
+			code = int(a.trim_prefix("--code="))
+	print("plain suite: exiting %d" % code)
+	quit(code)
+`,
+  "tests/plain_node.gd": `extends Node
+
+func _ready() -> void:
+	var code := 0
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--code="):
+			code = int(a.trim_prefix("--code="))
+	print("plain scene: exiting %d" % code)
+	get_tree().quit(code)
+`,
+  "tests/plain.tscn": `[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://tests/plain_node.gd" id="1"]
+
+[node name="Plain" type="Node"]
+script = ExtResource("1")
+`,
+};
+
+async function writeSuites(dir: string, tests: Record<string, unknown>): Promise<void> {
+  for (const [path, text] of Object.entries(SUITE_FILES)) await Deno.writeTextFile(`${dir}/${path}`, text);
+  await Deno.writeTextFile(`${dir}/gdcli.json`, JSON.stringify({ tests }, null, 2));
+}
+
+Deno.test("gdcli test runs gdcli.json's suites: all in order, named ones, unknown", () =>
+  withCopy(async (dir) => {
+    await writeSuites(dir, {
+      gameplay: { script: "res://tests/run_tests.gd" },
+      plain: { script: "tests/plain.gd", args: ["--code=0"], env: { PLAIN_SAY: "hello" } },
+      scene: { scene: "res://tests/plain.tscn", args: ["--code=0"], timeout: 60 },
+    });
+    const all = await ok(dir, "test");
+    const heads = all.split("\n").filter((l) => l.startsWith("suite ") || l.startsWith("OK"));
+    assertEquals(heads, [
+      "OK suites=3 passed=3 failed=0",
+      "suite gameplay ok passed=7 failed=0",
+      "suite plain ok",
+      "suite scene ok",
+    ], all);
+    assert(/^ok {3}test_player_runs$/m.test(all), all);
+
+    const named = await ok(dir, "test", "scene", "plain");
+    assertEquals(named.trim().split("\n"), ["OK suites=2 passed=2 failed=0", "suite scene ok", "suite plain ok"], named);
+
+    const unknown = await gdcli(dir, "test", "plain", "nope");
+    assertEquals(unknown.code, 2, unknown.stderr);
+    assertEquals(unknown.stderr.trim(), "ERR unknown-suite nope (suites: gameplay, plain, scene)");
+    assertEquals(unknown.stdout, "");
+  }));
+
+Deno.test("gdcli test fails a suite on its exit code, a FAIL line, a crash, a timeout", () =>
+  withCopy(async (dir) => {
+    await writeSuites(dir, {
+      "plain-fails": { script: "res://tests/plain.gd", args: ["--code=3"], env: { PLAIN_SAY: "hi there" } },
+      "fail-line": { script: "res://tests/lines.gd", args: ["--fail"] },
+      crash: { script: "res://tests/lines.gd", args: ["--crash"] },
+      slow: { script: "res://tests/plain.gd", args: ["--hang"], timeout: 3 },
+      lines: { script: "res://tests/lines.gd" },
+    });
+    const passing = await ok(dir, "test", "lines");
+    assertEquals(passing.split("\n").slice(0, 4), [
+      "OK suites=1 passed=1 failed=0",
+      "suite lines ok passed=2 failed=0",
+      "ok   test_a",
+      "ok   test_b",
+    ], passing);
+
+    const r = await gdcli(dir, "test", "plain-fails", "fail-line", "crash", "slow", "lines");
+    assertEquals(r.code, 1, r.stdout + r.stderr);
+    assertEquals(r.stderr.trim(), "ERR test-failures suites=5 failed=4");
+    const out = r.stdout;
+    const block = (name: string) => {
+      const lines = out.split("\n");
+      const at = lines.findIndex((l) => l.startsWith(`suite ${name} `));
+      const end = lines.findIndex((l, i) => i > at && l.startsWith("suite "));
+      return lines.slice(at, end < 0 ? undefined : end);
+    };
+    const plain = block("plain-fails");
+    assertEquals(plain[0], "suite plain-fails FAIL", out);
+    assert(plain.includes("plain suite: say=hi there") && plain.includes("plain suite: exiting 3"), out);
+    assert(plain.length <= 21, `the tail is at most 20 lines:\n${out}`);
+    assertEquals(block("fail-line"), ["suite fail-line FAIL passed=1 failed=1", "ok   test_a", "FAIL test_b", "test_b: broke"], out);
+    const crash = block("crash");
+    assertEquals(crash.slice(0, 2), ["suite crash FAIL crashed passed=1 failed=0", "ok   test_a"], out);
+    assert(crash.length > 2, `a crash shows the tail:\n${out}`);
+    assertEquals(block("slow")[0], "suite slow FAIL timed-out", out);
+    assertEquals(block("lines")[0], "suite lines ok passed=2 failed=0", out);
+
+    const j = await gdcli(dir, "test", "fail-line", "plain-fails", "--json");
+    assertEquals(j.code, 1, j.stderr);
+    const suites = JSON.parse(j.stdout).suites;
+    assertEquals(suites.map((s: { name: string; ok: boolean }) => [s.name, s.ok]), [["fail-line", false], ["plain-fails", false]]);
+    assertEquals([suites[0].passed, suites[0].failed, suites[0].failures], [1, 1, ["test_b: broke"]]);
+    assertEquals(suites[0].tail, undefined);
+    assert(suites[1].passed === undefined && suites[1].results.length === 0 && suites[1].tail.length > 0, j.stdout);
+  }));
+
+Deno.test("gdcli test refuses a bad gdcli.json", () =>
+  withCopy(async (dir) => {
+    for (const [text, what] of [
+      ["{ not json", "not JSON"],
+      [`{"tests": {}, "extra": 1}`, `unknown key "extra"`],
+      [`{"tests": {"a": {"script": "res://x.gd", "scene": "res://x.tscn"}}}`, "exactly one"],
+      [`{"tests": {"a": {"args": []}}}`, "exactly one"],
+      [`{"tests": {"a": {"script": "res://x.gd", "timout": 5}}}`, `unknown key "timout"`],
+      [`{"tests": {"A b": {"script": "res://x.gd"}}}`, "[a-z0-9-]+"],
+      [`{"tests": {"a": {"script": "res://x.gd", "args": "--x"}}}`, `"args"`],
+      [`{"tests": {"a": {"script": "res://x.gd", "realtime": "yes"}}}`, `"realtime"`],
+    ]) {
+      await Deno.writeTextFile(`${dir}/gdcli.json`, text);
+      const r = await gdcli(dir, "test");
+      assertEquals(r.code, 1, `${text}: ${r.stdout}${r.stderr}`);
+      assert(r.stderr.startsWith("ERR bad-config gdcli.json: ") && r.stderr.includes(what), `${text}: ${r.stderr}`);
+    }
+  }));
+
+Deno.test("suite command lines", () => {
+  const base = { args: [], env: {}, timeout: 360, rendered: false, realtime: false };
+  assertEquals(suiteArgs("/p", { ...base, name: "a", script: "tests/t.gd" }), [
+    "--headless", "--fixed-fps", "60", "--path", "/p", "-s", "res://tests/t.gd",
+  ]);
+  assertEquals(suiteArgs("/p", { ...base, name: "a", scene: "res://m.tscn", args: ["--x=1"], realtime: true }), [
+    "--headless", "--path", "/p", "res://m.tscn", "--", "--x=1",
+  ]);
+  assertEquals(suiteArgs("/p", { ...base, name: "a", scene: "m.tscn", rendered: true }).slice(0, 5), [
+    "--rendering-driver", "opengl3", "--audio-driver", "Dummy", "--fixed-fps",
+  ]);
+});
+
+Deno.test("suite verdicts from lines and exit codes", () => {
+  assert(judgeSuite("a", "noise\n", 0).ok, "no lines, exit 0 passes");
+  const failedExit = judgeSuite("a", "x\ny\n", 2);
+  assert(!failedExit.ok && failedExit.tail?.join() === "x,y", JSON.stringify(failedExit));
+  const failLine = judgeSuite("a", "ok   t1\nFAIL t2\n", 0);
+  assert(!failLine.ok && failLine.failed === 1 && !failLine.error && !failLine.tail, JSON.stringify(failLine));
+  assertEquals(judgeSuite("a", "ok   t1\n", 1).error, "crashed");
+  assertEquals(judgeSuite("a", "ok   t1\n1 failure(s)\n", 1).error, undefined);
+  assertEquals(judgeSuite("a", "", 0, true).error, "timed-out");
+  assertEquals(suiteLines(judgeSuite("a", "ok   t1\n0 failure(s)\n", 0)), ["suite a ok passed=1 failed=0", "ok   t1"]);
+});

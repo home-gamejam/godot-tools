@@ -18,7 +18,6 @@ completed plans are kept as written there: read `gdctl` as `gdcli`, `tools/gdctl
 | Order | Plan | Summary | Depends on |
 |---|---|---|---|
 | 2 | [gdcli-release](pending/gdcli-release.md) | `deno compile` binaries with the addon bundled, `gdcli --version`, a `curl \| bash` installer (`install.sh`, also `--from-source`), a tag-driven release workflow. Published on GitHub Releases of the public `home-gamejam/godot-tools` (MIT). Has a user step (create the repo) | 1 |
-| 4 | [gdcli-test-runner](pending/gdcli-test-runner.md) | Suites named in a project's `gdcli.json`; `gdcli test [<suite>...]`; `ok`/`FAIL` lines optional (else the exit code) | — |
 | 5 | [gdcli-runtime-solid](pending/gdcli-runtime-solid.md) | `run --solid <layer>[@rect] [--mask <layers>]`: the physics space after the run as `tilemap solid`'s grid | — |
 | 6 | [gdcli-skill-install](pending/gdcli-skill-install.md) | The skill and this repo mounted into each project's devcontainer through `devc config` (`devc:skills`, `devc:source`); project docs trimmed to their specifics. Has a user step (the picker, a rebuild) | 1, 3–5 (so the skill describes what's built; not release, which may be deferred) |
 
@@ -37,3 +36,4 @@ completed plans are kept as written there: read `gdctl` as `gdcli`, `tools/gdctl
 | [gdcli-tilemap](implemented/gdcli-tilemap.md) | Read tile maps (info, ASCII dump, solidity view, cell) and edit them (set, erase, terrain paint) | ✅ Done |
 | [gdcli-addon](implemented/gdcli-addon.md) | `gdcli addon install / sync / status`; `BRIDGE_VERSION` check (`addon-outdated`); group help; both users switched over | ✅ Done |
 | [gdcli-check-autoloads](implemented/gdcli-check-autoloads.md) | `check` compiles in the headless editor (`check.scripts`), so autoload names resolve; BRIDGE_VERSION 2 | ✅ Done |
+| [gdcli-test-runner](implemented/gdcli-test-runner.md) | Suites in a project's `gdcli.json` (`script`/`scene`, `args`, `env`, `timeout`, `rendered`, `realtime`); `gdcli test [<suite>...]`; `ok`/`FAIL` lines optional (else the exit code); mantle's suites | ✅ Done |
