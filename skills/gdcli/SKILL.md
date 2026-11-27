@@ -34,7 +34,7 @@ and `ext_resource` ids, so prefer it over editing Godot's text formats by hand.
 | What collides on a tile map | `tilemap solid` (TileSet collision only) |
 | Does a behaviour work | `run <scene> --frames N --input <spec> --watch <node:prop,...>`, `--eval`, `--stop-when` |
 | What it looks like | `shot <scene> --frame N` (then read the PNG), `run ... --shot 0,30,60` |
-| Parse errors | `check` (unreliable on projects with autoloads) |
+| Parse and compile errors | `check` (autoload names resolve) |
 | Is the project's addon current | `addon status`; `addon sync` to update it, `addon install` the first time |
 | Sprites and tile data from art | `sprite build / check`, `tileset collision / terrain` (need agentsprite) |
 

@@ -61,7 +61,7 @@ Needs `godot` (4.7; `GODOT` overrides the binary) and `deno` on PATH; `run --sho
 | `scene set <scene> <node> <prop>=<value>...` | set props and save |
 | `scene add <scene> <parent> --name <n> (--type <Class> \| --instance <res://…>) [<prop>=<value>...]` | add a node and save |
 | `scene remove <scene> <node>` | remove a node and save |
-| `check [<path>...]` | parse-check `.gd` files (default: all except `addons/`); errors as `error res://x.gd:N: msg`. Doesn't load autoloads yet (`../.plans/pending/gdcli-check-autoloads.md`) |
+| `check [<path>...]` | compile `.gd` files in one headless editor, with the project's autoloads and global classes resolved (default: all except `addons/`); errors as `error res://x.gd:N: msg` |
 | `run <scene> [--frames N] [--input <spec>] [--watch <a,b,…>] [--every K] [--eval <frame>:<expr>]... [--stop-when <expr>] [--shot <f1,f2,…> \| --shot-every K] [--debug-collisions] [--out <dir>]` | run a scene (never saves): table of watched values, eval results, saved frames |
 | `shot <scene> [--frame N] [--input <spec>] [--debug-collisions] [--out <path.png>]` | render one frame (default 30) to a PNG; `OK path=<png>` |
 | `test` | run `res://tests/run_tests.gd`; `ok`/`FAIL` lines, failures, `OK passed=<n> failed=<n>` |

@@ -112,6 +112,25 @@ Deno.test("check passes on the project and reports a broken script", () =>
     assert(r.stderr.startsWith("ERR script-errors "), r.stderr);
   }));
 
+Deno.test("check resolves autoload names and still reports real errors", () =>
+  withCopy(async (dir) => {
+    // ui/stats_label.gd names the Stats autoload (project.godot [autoload]).
+    assertEquals((await ok(dir, "check", "ui/stats_label.gd", "autoload")).trim(), "OK checked=2 errors=0");
+    const user = `${dir}/ui/stats_label.gd`;
+    const src = await Deno.readTextFile(user);
+    const line = src.replace(/\n*$/, "").split("\n").length + 1;
+    await Deno.writeTextFile(user, src.replace(/\n*$/, "\n") + "var oops := Stats.hits_taken + missing_name\n");
+    const autoload = `${dir}/autoload/stats.gd`;
+    await Deno.writeTextFile(autoload, (await Deno.readTextFile(autoload)) + "func broken(:\n\tpass\n");
+    const r = await gdcli(dir, "check");
+    assertEquals(r.code, 1, r.stdout + r.stderr);
+    const lines = r.stdout.trim().split("\n");
+    assert(lines.some((l) => l.startsWith(`error res://ui/stats_label.gd:${line}: `) && l.includes("missing_name")), r.stdout);
+    assert(lines.some((l) => l.startsWith("error res://autoload/stats.gd:")), r.stdout);
+    assert(!r.stdout.includes("Identifier not found: Stats"), r.stdout);
+    assert(/^ERR script-errors checked=\d+ errors=\d+$/.test(r.stderr.trim()), r.stderr);
+  }));
+
 Deno.test("opening the project normally runs no command and writes nothing", () =>
   withCopy(async (dir) => {
     const response = `${dir}/../gdcli-inert-response.json`;

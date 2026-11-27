@@ -13,7 +13,7 @@ export const GODOT = Deno.env.get("GODOT") ?? "godot";
  * The CLI-to-addon protocol version: the same integer as the addon's `version.gd`
  * (`const BRIDGE_VERSION`). Every response must carry it; see `checkVersion`.
  */
-export const BRIDGE_VERSION = 1;
+export const BRIDGE_VERSION = 2;
 
 /** Where a project keeps its copy of the addon. */
 export const ADDON_RES = "res://addons/agent_bridge";

@@ -15,6 +15,10 @@ config/features=PackedStringArray("4.7", "GL Compatibility")
 run/main_scene="res://level1.tscn"
 config/icon="res://icon.svg"
 
+[autoload]
+
+Stats="*res://autoload/stats.gd"
+
 [editor_plugins]
 
 enabled=PackedStringArray("res://addons/agent_bridge/plugin.cfg")

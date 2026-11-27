@@ -11,6 +11,7 @@ const GROUPS := {
 	"sprite": preload("res://addons/agent_bridge/commands/sprite.gd"),
 	"tileset": preload("res://addons/agent_bridge/commands/tileset.gd"),
 	"tilemap": preload("res://addons/agent_bridge/commands/tilemap.gd"),
+	"check": preload("res://addons/agent_bridge/commands/check.gd"),
 }
 
 
