@@ -23,7 +23,7 @@ renamed `gdcli` (2026-11-27).
 
 ## Using it in a project
 
-Until the install plan lands (`../.plans/pending/gdcli-install.md`):
+Until `gdcli-addon` and `gdcli-release` land (`../.plans/pending/`):
 
 1. Copy `addon/agent_bridge/` to the project's `addons/agent_bridge/` and enable it in
    `project.godot`:

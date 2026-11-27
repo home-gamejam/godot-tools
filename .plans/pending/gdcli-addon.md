@@ -1,21 +1,20 @@
-# gdcli-install: gdcli on PATH, the addon installed and kept in step by the CLI
+# gdcli-addon: the CLI installs the addon and keeps it in step
 
 ## Checklist
 
-- [ ] `install.sh` at the repo root: links every tool's command (`<tool>/<tool>`; today `gdcli/gdcli`) into a bin dir on PATH
-- [ ] `gdcli addon install`, `gdcli addon sync`, `gdcli addon status`
+- [ ] `gdcli addon install`, `gdcli addon sync`, `gdcli addon status`, reading the addon from beside the CLI's own module
 - [ ] A version stamp in the addon; every bridge call checks it (`addon-outdated`)
 - [ ] Group help: `gdcli <group> --help` lists that group's commands
 - [ ] Tests: the helper installs the addon with `gdcli addon install`; tests for each new command and the version check
-- [ ] Docs: README "Using it in a project" rewritten around `install.sh` + `addon install`; the skill's "Before the first call"
+- [ ] Docs: README "Using it in a project" rewritten around `addon install`; the skill's "Before the first call"
 - [ ] Switch both users over: space-platformer-2 and handheld-games' `games/mantle-godot` run `gdcli addon sync`, and their docs say `gdcli` instead of a path into this repo
 
 ## Goal
 
 Today a project copies `gdcli/addon/agent_bridge/` to its `addons/agent_bridge/` by hand and calls the CLI by its path in this
-repo, and nothing notices when the two drift apart. After this plan, `gdcli` is a command
-on PATH, it installs and updates the addon itself, and a stale addon is an error that says
-how to fix it.
+repo, and nothing notices when the two drift apart. After this plan, gdcli installs and
+updates the addon itself, and a stale addon is an error that says how to fix it. Getting
+gdcli itself onto a machine is `gdcli-release`.
 
 ## Settled decisions
 
@@ -31,7 +30,6 @@ how to fix it.
 
 ## Existing touchpoints
 
-- `gdcli/gdcli`: the shim. Already resolves symlinks (`readlink -f`), so a link on PATH works.
 - `gdcli/bridge.ts`: `findProject`, `runGodot`, the request/response transport. The
   version check goes where a response is read.
 - `gdcli/cli.ts`, `gdcli/main.ts`: the command registry and `--help`; group help.
@@ -45,15 +43,14 @@ how to fix it.
 
 ## Contracts
 
-### `install.sh`
+### Where the CLI finds the addon
 
-`./install.sh [<bin dir>]`, default `~/.local/bin`. It's for the whole repo, not only
-gdcli: for each tool folder with an executable of the same name (`<tool>/<tool>`; today
-only `gdcli/gdcli`), makes `<bin dir>/<tool>` a symlink to it (replacing an existing link,
-refusing to replace a regular file), checks `deno` and `godot` are on PATH (a warning, not
-an error), and prints one `OK <tool>=<link> -> <target>` line per tool. Idempotent. Says
-so when `<bin dir>` isn't on PATH. A future tool gets installed by following the
-`<tool>/<tool>` convention, with no change to the script.
+The addon's files are read relative to the CLI's own module
+(`new URL("./addon/agent_bridge/", import.meta.url)` from `gdcli/`), never from the
+current directory or a path in the environment. That works from a checkout and, with
+`deno compile --include gdcli/addon`, from a compiled binary (`gdcli-release` builds it
+that way and tests it). `addon install / sync / status` work from the list of files found
+there, so a file added to the addon needs no code change.
 
 ### The version stamp
 
@@ -97,8 +94,8 @@ Today both print `ERR usage unknown command: <group>` and the full list.
 - **`BRIDGE_VERSION`** is the CLI-to-addon protocol version. `plugin.cfg`'s `version` is
   Godot's display string for the plugin list; set it to the same number, but code reads
   `version.gd`.
-- **`install.sh`** puts the CLI on a machine; **`addon install`** puts the addon in a
-  project.
+- **`install.sh`** (`gdcli-release`) puts the CLI on a machine; **`addon install`** puts
+  the addon in a project.
 
 ## Validation
 
@@ -109,7 +106,6 @@ Today both print `ERR usage unknown command: <group>` and the full list.
   `addon sync` restores it, keeps `.uid` files, and reports the change; a copy with
   `bridge_version` edited to 0 fails any editor command with `addon-outdated`; group help
   prints only the group.
-- `./install.sh <tmp dir>` twice prints the same `OK` line and leaves one symlink.
 - In both user projects, `gdcli addon status` reports `current=true` after the switch, and
   `gdcli scene tree <a scene>` works from the project folder.
 
@@ -119,6 +115,5 @@ Nothing new.
 
 ## Not in this plan
 
-- Getting the repo and the skill into a project's devcontainer: `gdcli-skill-install`
-  (devc mounts). Inside a container, `install.sh` is optional: the skill falls back to
-  the mounted path.
+- Putting gdcli on PATH (a compiled binary, the installer script): `gdcli-release`.
+- Getting the skill into a project's devcontainer: `gdcli-skill-install` (devc mounts).
