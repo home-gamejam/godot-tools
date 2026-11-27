@@ -53,6 +53,7 @@ and `ext_resource` ids, so prefer it over editing Godot's text formats by hand.
 - Nodes inside an instanced scene can't be edited from the instancing scene
   (`not-editable`): edit the instanced `.tscn`.
 - `shot` and `run --shot*` need a display (`xvfb-ensure` in the devcontainers); PNGs go
-  to the OS temp dir, never inside the project.
+  to the OS temp dir, never inside the project. Look at one with the Read tool; compare
+  two with `agentsprite image compare <a.png> <b.png>` (when agentsprite is on PATH).
 - `tilemap set / erase` don't fix up terrain; `tilemap paint` does, but a fully solid
   `w×h` block needs a `(w+2)×(h+2)` paint. Check with `tilemap solid`.

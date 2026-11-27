@@ -92,7 +92,8 @@ Needs `godot` (4.7; `GODOT` overrides the binary) and `deno` on PATH; `run --sho
   Godot `Expression`s with the scene root as `self` and scene nodes bound by name:
   `--stop-when "Player.health < 5"`. Headless by default (~1 s); any `--shot*` switches
   to rendered mode on the display. Screenshots go to the OS temp dir, never inside the
-  project (Godot would import them).
+  project (Godot would import them). Look at one with an image viewer (an agent: its
+  file-reading tool); compare two with `agentsprite image compare <a.png> <b.png>`.
 - **`tilemap`**: cells are map coordinates `x,y` (x right, y down), rects `x,y,w,h` in
   cells. `dump` / `solid` without `--rect` read the used rect, refused
   (`region-too-large`) beyond 200×200 cells. Match-corners painting only joins cells
