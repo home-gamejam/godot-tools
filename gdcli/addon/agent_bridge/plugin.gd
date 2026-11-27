@@ -7,6 +7,7 @@ extends EditorPlugin
 ## editor filesystem scan, run the request, write the response JSON, quit.
 
 const Dispatcher := preload("res://addons/agent_bridge/dispatcher.gd")
+const Version := preload("res://addons/agent_bridge/version.gd")
 
 
 func _enter_tree() -> void:
@@ -23,6 +24,7 @@ func _serve() -> void:
 	while fs.is_scanning():
 		await get_tree().process_frame
 	var response := _handle_file(OS.get_environment("GDCLI_REQUEST"))
+	response.bridge_version = Version.BRIDGE_VERSION
 	var out := FileAccess.open(OS.get_environment("GDCLI_RESPONSE"), FileAccess.WRITE)
 	if out == null:
 		push_error("gdcli: cannot write response: %s" % error_string(FileAccess.get_open_error()))

@@ -2,12 +2,12 @@
 
 ## Checklist
 
-- [ ] `gdcli addon install`, `gdcli addon sync`, `gdcli addon status`, reading the addon from beside the CLI's own module
-- [ ] A version stamp in the addon; every bridge call checks it (`addon-outdated`)
-- [ ] Group help: `gdcli <group> --help` lists that group's commands
-- [ ] Tests: the helper installs the addon with `gdcli addon install`; tests for each new command and the version check
-- [ ] Docs: README "Using it in a project" rewritten around `addon install`; the skill's "Before the first call"
-- [ ] Switch both users over: space-platformer-2 and handheld-games' `games/mantle-godot` run `gdcli addon sync`, and their docs say `gdcli` instead of a path into this repo
+- [x] `gdcli addon install`, `gdcli addon sync`, `gdcli addon status`, reading the addon from beside the CLI's own module
+- [x] A version stamp in the addon; every bridge call checks it (`addon-outdated`)
+- [x] Group help: `gdcli <group> --help` lists that group's commands
+- [x] Tests: the helper installs the addon with `gdcli addon install`; tests for each new command and the version check
+- [x] Docs: README "Using it in a project" rewritten around `addon install`; the skill's "Before the first call"
+- [x] Switch both users over: space-platformer-2 and handheld-games' `games/mantle-godot` run `gdcli addon sync`, and their docs say `gdcli` instead of a path into this repo
 
 ## Goal
 

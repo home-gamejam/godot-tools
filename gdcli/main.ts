@@ -2,7 +2,8 @@
 // Godot does all parsing and saving; this CLI only sends requests and formats answers.
 
 import { findProject } from "./bridge.ts";
-import { type Command, parse, usageAll } from "./cli.ts";
+import { type Command, groupOf, parse, usageAll, usageGroup } from "./cli.ts";
+import { addonCommands } from "./commands/addon.ts";
 import { checkCommands } from "./commands/check.ts";
 import { projectCommands } from "./commands/project.ts";
 import { runCommands } from "./commands/run.ts";
@@ -20,12 +21,19 @@ export const COMMANDS: Command[] = [
   ...spriteCommands,
   ...tilesetCommands,
   ...tilemapCommands,
+  ...addonCommands,
 ];
 
 export async function main(argv: string[]): Promise<number> {
   if (argv.length === 0 || argv[0] === "--help" || argv[0] === "help") {
     (argv.length ? console.log : console.error)(usageAll(COMMANDS));
     return argv.length ? 0 : EXIT_USAGE;
+  }
+  const group = groupOf(COMMANDS, argv);
+  if (group) {
+    const help = argv.includes("--help");
+    (help ? console.log : console.error)(usageGroup(COMMANDS, group));
+    return help ? 0 : EXIT_USAGE;
   }
   try {
     const p = parse(COMMANDS, argv);

@@ -13,11 +13,15 @@ and `ext_resource` ids, so prefer it over editing Godot's text formats by hand.
 
 - **Find it:** `gdcli` on PATH, else `/workspaces/tools/godot-tools/gdcli/gdcli`. Run it
   from anywhere inside the project; it walks up to the nearest `project.godot`.
-- **The project needs the plugin:** `addons/agent_bridge/` present and enabled in
-  `project.godot` (`[editor_plugins]`). If it's missing, ask before adding it.
+- **The project needs gdcli's editor plugin** at `addons/agent_bridge/`, the same version
+  as the CLI. `gdcli addon status` checks (`current=true`). If the addon is missing, ask
+  before `gdcli addon install` (copies it and enables it in `project.godot`). If a
+  command fails with `addon-outdated`, run `gdcli addon sync` and say so: the project
+  never edits its copy, so syncing loses nothing; commit the result with the change.
 - **The project's docs win:** its README or CLAUDE.md may name its layers, scenes and
   any commands that don't work there.
-- `gdcli --help` lists every command; `gdcli <group> <command> --help` shows one.
+- `gdcli --help` lists every command; `gdcli <group> --help` a group's;
+  `gdcli <group> <command> --help` one.
 
 ## Picking a command
 
@@ -31,6 +35,7 @@ and `ext_resource` ids, so prefer it over editing Godot's text formats by hand.
 | Does a behaviour work | `run <scene> --frames N --input <spec> --watch <node:prop,...>`, `--eval`, `--stop-when` |
 | What it looks like | `shot <scene> --frame N` (then read the PNG), `run ... --shot 0,30,60` |
 | Parse errors | `check` (unreliable on projects with autoloads) |
+| Is the project's addon current | `addon status`; `addon sync` to update it, `addon install` the first time |
 | Sprites and tile data from art | `sprite build / check`, `tileset collision / terrain` (need agentsprite) |
 
 ## Conventions

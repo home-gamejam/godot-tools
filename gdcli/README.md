@@ -17,25 +17,30 @@ renamed `gdcli` (2026-11-27).
 - `addon/agent_bridge/`: the editor plugin. Each project carries a copy at
   `addons/agent_bridge/` (Godot loads plugins only from the project's own `addons/`).
   `plugin.gd` (inert unless `GDCLI_REQUEST` is set), `dispatcher.gd` (routing),
+  `version.gd` (`BRIDGE_VERSION`),
   `commands/*.gd`, and `runtime_runner.gd` (the `-s` script behind `gdcli run` / `shot`).
 - `tests/`: Deno tests, run against `../fixtures/platformer/`.
 - Its skill is `../skills/gdcli/`.
 
 ## Using it in a project
 
-Until `gdcli-addon` and `gdcli-release` land (`../.plans/pending/`):
+1. Put the CLI on PATH: `ln -s /workspaces/tools/godot-tools/gdcli/gdcli
+   ~/.local/bin/gdcli` (the shim resolves symlinks). It runs from anywhere inside a
+   project: it walks up to the nearest `project.godot`.
+2. In the project, `gdcli addon install`: copies `addon/agent_bridge/` to the project's
+   `addons/agent_bridge/` and adds it to `[editor_plugins]` in `project.godot` (the only
+   edit gdcli makes to that file as text; nothing else in it changes). Commit both. The
+   plugin is inert in normal editor use, so the game still opens in an editor without
+   gdcli.
+3. After gdcli changes, `gdcli addon sync` makes the project's copy match it (files
+   added, changed and removed; the project's `.uid` files kept) and `gdcli addon status`
+   says whether it does. The project never edits its copy.
 
-1. Copy `addon/agent_bridge/` to the project's `addons/agent_bridge/` and enable it in
-   `project.godot`:
-   ```ini
-   [editor_plugins]
-   enabled=PackedStringArray("res://addons/agent_bridge/plugin.cfg")
-   ```
-   It is inert in normal editor use. Re-copy it after changing it here.
-2. Run the CLI from anywhere inside the project (it walks up to the nearest
-   `project.godot`): `/workspaces/tools/godot-tools/gdcli/gdcli <group> <command>`. The
-   shim resolves symlinks, so `ln -s /workspaces/tools/godot-tools/gdcli/gdcli
-   ~/.local/bin/gdcli` works too.
+The CLI and the addon share a version (`BRIDGE_VERSION` in `bridge.ts` and
+`addon/agent_bridge/version.gd`): every response carries it, and a project whose copy has
+another one fails every editor or `run` command with `ERR addon-outdated ... run: gdcli
+addon sync`. Bump both when a request or response shape changes or the addon changes in a
+way projects must pick up.
 
 Needs `godot` (4.7; `GODOT` overrides the binary) and `deno` on PATH; `run --shot*` and
 `shot` need a display (`xvfb-ensure` in the devcontainers); `sprite` and `tileset` need
@@ -43,7 +48,8 @@ Needs `godot` (4.7; `GODOT` overrides the binary) and `deno` on PATH; `run --sho
 
 ## Commands
 
-`gdcli --help` lists them all; `gdcli <group> <command> --help` shows one.
+`gdcli --help` lists them all; `gdcli <group> --help` a group's; `gdcli <group> <command>
+--help` one.
 
 | Command | Does |
 |---|---|
@@ -70,12 +76,16 @@ Needs `godot` (4.7; `GODOT` overrides the binary) and `deno` on PATH; `run --sho
 | `tilemap set <scene>:<node> <x>,<y> <source>:<ax>,<ay>[:<alt>]` | place one tile (no terrain fix-up) and save |
 | `tilemap erase <scene>:<node> --rect x,y,w,h` | remove the tiles in the rect (no terrain fix-up); `OK erased=<n>` |
 | `tilemap paint <scene>:<node> --terrain-set <n> --terrain <n> (--rect x,y,w,h \| --cells "x,y;x,y") [--erase]` | Godot's terrain brush (`set_cells_terrain_connect`); neighbours re-fit; `--erase` removes the terrain; `OK painted=<n> changed=<n>` (`changed` includes neighbours) |
+| `addon install` | copy the addon into `addons/agent_bridge/` and enable it in `project.godot`; `OK installed=res://addons/agent_bridge version=<n> enabled=true\|already` (`addon-exists` if it's there) |
+| `addon sync` | make `addons/agent_bridge/` match gdcli's copy; `OK version=<old>-><new> changed=<n>`, then `added\|changed\|removed <res path>` lines |
+| `addon status` | compare without writing: `OK version=<project> gdcli=<n> current=true\|false` and the lines `sync` would print; exit 1 when not current |
 
 - `<scene>` is a project path (`main.tscn` or `res://main.tscn`); `<node>` is relative to
   the scene root (`.`, `Player`, `Player/Camera2D`). Nodes inside an instanced scene are
   edited in that scene, not the instancing one (`not-editable`).
 - **Writes** run in the headless editor and save to the same path, keeping UIDs and
   `ext_resource` ids. Each editor-backed call launches `godot --headless --editor` (~5 s).
+  `addon` commands never launch Godot.
 - **Values** are Godot literals (`var_to_str` / `str_to_var`): `Vector2(1, 2)`, `"text"`,
   `5`, `true`, `NodePath("../TileMapLayer")`. Anything gdcli prints can be pasted back into
   `set` unchanged. Resources print and are written as a quoted `"res://…"` path; node
@@ -109,6 +119,6 @@ deno test -A tests/                 # from gdcli/; ~6 min; needs godot, a displa
 deno test -A tests/core_test.ts     # one file
 ```
 
-Tests copy `../fixtures/platformer/` plus `addon/agent_bridge/` to a temp dir, commit it as a git
-baseline and run the real CLI against the copy. The first run imports the fixture once and
+Tests copy `../fixtures/platformer/` to a temp dir, install the addon with `gdcli addon
+install`, commit it as a git baseline and run the real CLI against the copy. The first run imports the fixture once and
 keeps its `.godot/` (gitignored). The repo's rules are in `../CLAUDE.md`.

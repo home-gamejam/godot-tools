@@ -41,7 +41,9 @@ export function parse(commands: Command[], argv: string[]): Parsed {
     .sort((a, b) => b.path.length - a.path.length)[0];
   if (!command) {
     const known = words.slice(0, 2).join(" ");
-    throw new UsageError(known ? `unknown command: ${known}` : "missing command", usageAll(commands));
+    const group = commands.some((c) => c.path.length > 1 && c.path[0] === words[0]);
+    const usage = group ? usageGroup(commands, words[0]) : usageAll(commands);
+    throw new UsageError(known ? `unknown command: ${known}` : "missing command", usage);
   }
   // Drop the command words (first occurrences, in order) and parse the rest.
   const rest = [...argv];
@@ -94,8 +96,30 @@ export function parse(commands: Command[], argv: string[]): Parsed {
   return { command, positionals, flags, json: flags.json === true, limit };
 }
 
+function usageLines(commands: Command[]): string[] {
+  return commands.flatMap((c) => [`  ${c.usage}`, `      ${c.summary}`]);
+}
+
+/**
+ * The group named by `argv` when it names a group with subcommands but none of them
+ * (`gdcli scene`, `gdcli scene --help`); otherwise undefined.
+ */
+export function groupOf(commands: Command[], argv: string[]): string | undefined {
+  const words = argv.filter((a) => !a.startsWith("-"));
+  if (words.length !== 1) return undefined;
+  return commands.some((c) => c.path.length > 1 && c.path[0] === words[0]) ? words[0] : undefined;
+}
+
+export function usageGroup(commands: Command[], group: string): string {
+  return [
+    `usage: gdcli ${group} <command> [args] [--json] [--limit N]`,
+    "",
+    ...usageLines(commands.filter((c) => c.path[0] === group)),
+  ].join("\n");
+}
+
 export function usageAll(commands: Command[]): string {
-  const lines = commands.flatMap((c) => [`  ${c.usage}`, `      ${c.summary}`]);
+  const lines = usageLines(commands);
   return [
     "usage: gdcli <group> <command> [args] [--json] [--limit N]",
     "",

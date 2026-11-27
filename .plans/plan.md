@@ -17,7 +17,6 @@ completed plans are kept as written there: read `gdctl` as `gdcli`, `tools/gdctl
 
 | Order | Plan | Summary | Depends on |
 |---|---|---|---|
-| 1 | [gdcli-addon](pending/gdcli-addon.md) | `gdcli addon install / sync / status` (the addon read from beside the CLI); a bridge version check (`addon-outdated`); group help; both users switched over | — |
 | 2 | [gdcli-release](pending/gdcli-release.md) | `deno compile` binaries with the addon bundled, `gdcli --version`, a `curl \| bash` installer (`install.sh`, also `--from-source`), a tag-driven release workflow. Published on GitHub Releases of the public `home-gamejam/godot-tools` (MIT). Has a user step (create the repo) | 1 |
 | 3 | [gdcli-check-autoloads](pending/gdcli-check-autoloads.md) | `check` resolves autoload names, so it works on projects built around autoloads (mantle-godot) | — |
 | 4 | [gdcli-test-runner](pending/gdcli-test-runner.md) | Suites named in a project's `gdcli.json`; `gdcli test [<suite>...]`; `ok`/`FAIL` lines optional (else the exit code) | — |
@@ -37,3 +36,4 @@ completed plans are kept as written there: read `gdctl` as `gdcli`, `tools/gdctl
 | [gdcli-run](implemented/gdcli-run.md) | Run a scene with scripted input, watch values, eval, screenshots on the virtual display; `gdcli test` | ✅ Done |
 | [gdcli-assets](implemented/gdcli-assets.md) | SpriteFrames from Aseprite tags with a drift check; tile collision and terrain bits from tile alpha; retire `tools/gen_level.py` | ✅ Done |
 | [gdcli-tilemap](implemented/gdcli-tilemap.md) | Read tile maps (info, ASCII dump, solidity view, cell) and edit them (set, erase, terrain paint) | ✅ Done |
+| [gdcli-addon](implemented/gdcli-addon.md) | `gdcli addon install / sync / status`; `BRIDGE_VERSION` check (`addon-outdated`); group help; both users switched over | ✅ Done |

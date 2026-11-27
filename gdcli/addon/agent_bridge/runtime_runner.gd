@@ -7,7 +7,8 @@ extends SceneTree
 ##   rendered: godot --rendering-driver opengl3 --audio-driver Dummy --fixed-fps 60 --path <project> -s ...
 ##
 ## Reads the request JSON from GDCLI_REQUEST and writes {"ok", "result"|"error"} to
-## GDCLI_RESPONSE, the same transport as the editor bridge (plugin.gd).
+## GDCLI_RESPONSE, the same transport as the editor bridge (plugin.gd). Prints
+## `gdcli-runner bridge_version=<n>` first and stamps the response with it.
 ##
 ## Frame f is the f-th physics step after the scene enters the tree. Inputs for f are
 ## applied before the step; samples, evals, stop_when and shots observe the state after it.
@@ -16,6 +17,7 @@ extends SceneTree
 ## `Player.health < 5` works.
 
 const Common := preload("res://addons/agent_bridge/commands/common.gd")
+const Version := preload("res://addons/agent_bridge/version.gd")
 
 const MISSING := "<missing>"
 
@@ -25,6 +27,8 @@ var _bound_nodes: Array = []
 
 
 func _initialize() -> void:
+	# First line of output, so the CLI can tell a stale runner even when it writes no response.
+	print("gdcli-runner bridge_version=%d" % Version.BRIDGE_VERSION)
 	_main.call_deferred()
 
 
@@ -35,6 +39,7 @@ func _main() -> void:
 		response = Common.err("bad-request", "cannot read request %s" % OS.get_environment("GDCLI_REQUEST"))
 	else:
 		response = await _run(request)
+	response.bridge_version = Version.BRIDGE_VERSION
 	_release_all(request.get("inputs", []) if request is Dictionary else [])
 	var out := FileAccess.open(OS.get_environment("GDCLI_RESPONSE"), FileAccess.WRITE)
 	if out == null:

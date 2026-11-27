@@ -1,7 +1,7 @@
 // Shared helpers for gdcli tests: run the real CLI against a temp copy of the fixture
 // project (fixtures/platformer/, a copy of space-platformer-2's game) with gdcli's addon
-// (gdcli/addon/agent_bridge/) copied in at addons/agent_bridge/, committed as a git
-// baseline.
+// installed by `gdcli addon install` (the fixture keeps no addon of its own), committed as
+// a git baseline.
 //
 // The fixture's .godot/ import cache is not committed: the first test run imports a
 // copy and saves its .godot/ back into fixtures/platformer/ (gitignored), so later runs skip
@@ -48,8 +48,7 @@ export async function withCopy(fn: (dir: string) => Promise<void>): Promise<void
   try {
     const entries = [...Deno.readDirSync(PROJECT)].map((e) => e.name).filter((n) => !SKIP.has(n));
     await must("cp", ["-a", ...entries.map((n) => `${PROJECT}/${n}`), dir], PROJECT);
-    await must("mkdir", ["-p", `${dir}/addons`], dir);
-    await must("cp", ["-a", ADDON, `${dir}/addons/`], dir);
+    await must(SHIM, ["addon", "install"], dir);
     if (!exists(`${PROJECT}/.godot`)) {
       await must("timeout", ["300", GODOT, "--headless", "--path", dir, "--import"], dir);
       await must("cp", ["-a", `${dir}/.godot`, PROJECT], dir);

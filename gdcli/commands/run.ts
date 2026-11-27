@@ -119,7 +119,7 @@ export async function runScene(project: string, req: RunRequest): Promise<RunRes
   }
   // Leave room for long runs: real time is roughly frames / 60 s plus startup.
   const timeout = TIMEOUT_MS + req.frames * 50;
-  return (await exchange(args, req, env, timeout)) as RunResult;
+  return (await exchange(project, args, req, env, timeout)) as RunResult;
 }
 
 function baseRequest(inv: Invocation, frames: number): RunRequest {

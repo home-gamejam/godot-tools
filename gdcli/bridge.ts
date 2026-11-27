@@ -8,6 +8,36 @@
 import { CommandError } from "./output.ts";
 
 export const GODOT = Deno.env.get("GODOT") ?? "godot";
+
+/**
+ * The CLI-to-addon protocol version: the same integer as the addon's `version.gd`
+ * (`const BRIDGE_VERSION`). Every response must carry it; see `checkVersion`.
+ */
+export const BRIDGE_VERSION = 1;
+
+/** Where a project keeps its copy of the addon. */
+export const ADDON_RES = "res://addons/agent_bridge";
+
+/**
+ * The `BRIDGE_VERSION` in a project's copy of the addon (read from `version.gd` as text),
+ * or null when the addon or its stamp is missing.
+ */
+export function projectBridgeVersion(project: string): number | null {
+  try {
+    const text = Deno.readTextFileSync(`${project}/addons/agent_bridge/version.gd`);
+    const m = text.match(/^const\s+BRIDGE_VERSION\s*:?=\s*(\d+)/m);
+    return m ? Number(m[1]) : null;
+  } catch {
+    return null;
+  }
+}
+
+export function outdated(found: number | null | undefined): CommandError {
+  return new CommandError(
+    "addon-outdated",
+    `project addon is v${found ?? "none"}, gdcli is v${BRIDGE_VERSION}; run: gdcli addon sync`,
+  );
+}
 export const TIMEOUT_MS = 120_000;
 
 /** Walks up from `start` to the nearest directory containing project.godot. */
@@ -73,15 +103,21 @@ export function callBridge(
   command: string,
   args: Record<string, unknown>,
 ): Promise<unknown> {
-  return exchange(["--headless", "--editor", "--path", project], { command, args });
+  return exchange(project, ["--headless", "--editor", "--path", project], { command, args });
 }
 
 /**
  * The transport shared by the editor bridge and the runtime runner: writes `request` to a
  * temp file, runs Godot with GDCLI_REQUEST / GDCLI_RESPONSE (plus `env`), and returns the
  * response's `result` or throws its error.
+ *
+ * A response whose `bridge_version` is missing or differs from BRIDGE_VERSION is
+ * `addon-outdated`, whatever it says. When there is no usable response, a runner's
+ * `gdcli-runner bridge_version=<n>` line or the project's `version.gd` tells whether a
+ * stale addon is the likely cause.
  */
 export async function exchange(
+  project: string,
   godotArgs: string[],
   request: unknown,
   env: Record<string, string> = {},
@@ -97,15 +133,24 @@ export async function exchange(
       GDCLI_REQUEST: requestPath,
       GDCLI_RESPONSE: responsePath,
     }, timeoutMs);
-    let parsed: { ok?: boolean; result?: unknown; error?: { code: string; message: string } };
+    let parsed: {
+      ok?: boolean;
+      result?: unknown;
+      error?: { code: string; message: string };
+      bridge_version?: number;
+    };
     try {
       parsed = JSON.parse(await Deno.readTextFile(responsePath));
     } catch {
+      const runner = run.output.match(/^gdcli-runner bridge_version=(\d+)$/m);
+      const found = runner ? Number(runner[1]) : projectBridgeVersion(project);
+      if (found !== BRIDGE_VERSION) throw outdated(found);
       const why = run.timedOut
         ? `Godot timed out after ${timeoutMs / 1000}s`
         : `no usable response from Godot (exit ${run.code})`;
       throw new CommandError("bridge-failed", why, lastLines(run.output));
     }
+    if (parsed.bridge_version !== BRIDGE_VERSION) throw outdated(parsed.bridge_version);
     if (parsed.ok) return parsed.result;
     const error = parsed.error ?? { code: "bridge-failed", message: "malformed response" };
     throw new CommandError(error.code, error.message);
