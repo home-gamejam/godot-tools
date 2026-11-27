@@ -19,14 +19,14 @@ here on 2026-11-26 with their git history: read `tools/gdctl/` in them as `gdctl
 |---|---|---|---|
 | 1 | [gdctl-install](pending/gdctl-install.md) | `install.sh` puts gdctl on PATH; `gdctl addon install / sync / status`; a bridge version check (`addon-outdated`); group help; both users switched over | — |
 | 2 | [gdctl-check-autoloads](pending/gdctl-check-autoloads.md) | `check` resolves autoload names, so it works on projects built around autoloads (mantle-godot) | — |
+| 3 | [gdctl-test-runner](pending/gdctl-test-runner.md) | Suites named in a project's `gdctl.json`; `gdctl test [<suite>...]`; `ok`/`FAIL` lines optional (else the exit code) | — |
+| 4 | [gdctl-runtime-solid](pending/gdctl-runtime-solid.md) | `run --solid <layer>[@rect] [--mask <layers>]`: the physics space after the run as `tilemap solid`'s grid | — |
+| 5 | [gdctl-skill-install](pending/gdctl-skill-install.md) | The skill and this repo mounted into each project's devcontainer through `devc config` (`devc:skills`, `devc:source`); project docs trimmed to their specifics. Has a user step (the picker, a rebuild) | 1–4 (so the skill describes what's built) |
 
 ## Not Ready
 
 | Plan | Summary | Blocked on |
 |---|---|---|
-| [gdctl-test-runner](pending/gdctl-test-runner.md) | `gdctl test` for suites other than `res://tests/run_tests.gd` | How a project names its suites (flag, `gdctl.json`, or a project setting) |
-| [gdctl-runtime-solid](pending/gdctl-runtime-solid.md) | A solidity grid of what physics has after the scene runs (collision built at run time) | What to report: per cell or finer, and by collision mask |
-| [gdctl-skill-install](pending/gdctl-skill-install.md) | The `skills/gdctl` skill loaded in every Godot project | How skills reach a project (devc mounts, a plugin, or `addon install`) |
 
 ## Completed
 

@@ -116,7 +116,6 @@ Nothing new.
 
 ## Not in this plan
 
-- Getting the repo into a project's devcontainer (a mount plus `install.sh`, like
-  agentsprite's mount in space-platformer-2's `.devc/devc.jsonc`): each project's own
-  devcontainer config, done there.
-- Installing the skill into projects: see `gdctl-skill-install` (Not Ready).
+- Getting the repo and the skill into a project's devcontainer: `gdctl-skill-install`
+  (devc mounts). Inside a container, `install.sh` is optional: the skill falls back to
+  the mounted path.
