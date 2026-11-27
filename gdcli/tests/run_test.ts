@@ -2,7 +2,7 @@
 //
 //   deno test -A gdcli/tests/run_test.ts
 
-import { judgeSuite, parseInputSpec, parseTestOutput, suiteArgs, suiteLines } from "../commands/run.ts";
+import { judgeSuite, parseInputSpec, parseSolid, parseTestOutput, suiteArgs, suiteLines } from "../commands/run.ts";
 import { UsageError } from "../output.ts";
 import { assert, assertEquals, exec, gdcli, must, ok, withCopy } from "./helpers.ts";
 
@@ -132,6 +132,83 @@ Deno.test("run errors: unknown action/scene exit 1, malformed spec exits 2", () 
       assertEquals(r.code, 2, `${args.join(" ")}: ${r.stderr}`);
       assert(r.stderr.startsWith("ERR usage "), r.stderr);
     }
+    await clean(dir);
+  }));
+
+// tests/runtime_solid.tscn: tiles on the "world" layer (1); `_ready` adds a StaticBody2D on
+// "gates" (layer 5) over cells (2..3, 1..2) and half of (5, 1), and an Area2D over (6, 1).
+const SOLID_SCENE = "tests/runtime_solid.tscn";
+const TILES_ONLY = ["#......+", "........", "........", "########"];
+const GATES_ONLY = ["........", "..##.+..", "..##....", "........"];
+
+/** The grid rows of `run --solid` output, after its `solid origin=...` header. */
+function solidRows(out: string): { header: string; rows: string[]; counts: string } {
+  const lines = out.trimEnd().split("\n");
+  const start = lines.findIndex((l) => l.startsWith("solid origin="));
+  assert(start >= 0, `no solid header:\n${out}`);
+  const end = lines.findIndex((l, i) => i > start && l.startsWith("solid full="));
+  return { header: lines[start], rows: lines.slice(start + 1, end), counts: lines[end] };
+}
+
+Deno.test("--solid / --mask parser", () => {
+  assertEquals(parseSolid("Level/Tiles", undefined), { node: "Level/Tiles", mask: [] });
+  assertEquals(parseSolid("Tiles@-2,3,10,4", "1, walls"), { node: "Tiles", mask: ["1", "walls"], rect: [-2, 3, 10, 4] });
+  for (const [spec, mask] of [["@0,0,1,1", undefined], ["Tiles@0,0", undefined], ["Tiles@0,0,0,1", undefined], ["Tiles", "1,,2"]]) {
+    let threw = false;
+    try {
+      parseSolid(spec!, mask);
+    } catch (e) {
+      threw = e instanceof UsageError;
+    }
+    assert(threw, `expected UsageError for ${spec} ${mask}`);
+  }
+});
+
+Deno.test("run --solid: bodies added in _ready show; tilemap solid doesn't see them; --mask filters", () =>
+  withCopy(async (dir) => {
+    const run = (...extra: string[]) => ok(dir, "run", SOLID_SCENE, "--frames", "1", ...extra);
+
+    const all = solidRows(await run("--solid", "TileMapLayer"));
+    assertEquals(all.header, "solid origin=0,0 size=8x4 mask=all");
+    // The sensor Area2D over (6, 1) doesn't block, so that cell stays '.'.
+    assertEquals(all.rows, ["#......+", "..##.+..", "..##....", "########"]);
+    assertEquals(all.counts, "solid full=13 partial=2 none=17");
+
+    const editor = (await ok(dir, "tilemap", "solid", `${SOLID_SCENE}:TileMapLayer`)).trimEnd().split("\n");
+    assertEquals(editor.slice(2), TILES_ONLY, "tilemap solid reads the TileSet only");
+
+    assertEquals(solidRows(await run("--solid", "TileMapLayer", "--mask", "5")).rows, GATES_ONLY);
+    const named = solidRows(await run("--solid", "TileMapLayer", "--mask", "gates"));
+    assertEquals([named.header, named.rows], ["solid origin=0,0 size=8x4 mask=5", GATES_ONLY]);
+    assertEquals(solidRows(await run("--solid", "TileMapLayer", "--mask", "world")).rows, TILES_ONLY);
+    assertEquals(solidRows(await run("--solid", "TileMapLayer", "--mask", "player,enemies")).rows, ["........", "........", "........", "........"]);
+
+    const sub = solidRows(await run("--solid", "TileMapLayer@1,1,3,3", "--mask", "world,gates"));
+    assertEquals([sub.header, sub.rows], ["solid origin=1,1 size=3x3 mask=1,5", [".##", ".##", "###"]]);
+
+    const json = JSON.parse(await run("--solid", "TileMapLayer", "--mask", "gates", "--json"));
+    assertEquals([json.frames_run, json.solid.rect, json.solid.mask], [1, [0, 0, 8, 4], "5"]);
+    assertEquals(json.solid.cells.length, 32);
+    assertEquals(json.solid.cells.find((c: { cell: number[] }) => `${c.cell}` === "5,1"), { cell: [5, 1], solid: "partial" });
+    assertEquals(json.solid.cells.find((c: { cell: number[] }) => `${c.cell}` === "2,2"), { cell: [2, 2], solid: "full" });
+    await clean(dir);
+  }));
+
+Deno.test("run --solid errors", () =>
+  withCopy(async (dir) => {
+    for (const [args, code] of [
+      [["--solid", "Nope"], "unknown-node"],
+      [["--solid", "Gate"], "not-a-tilemap"],
+      [["--solid", "TileMapLayer", "--mask", "walls"], "unknown-layer"],
+      [["--solid", "TileMapLayer", "--mask", "33"], "unknown-layer"],
+      [["--solid", "TileMapLayer@0,0,201,1"], "region-too-large"],
+    ] as [string[], string][]) {
+      const r = await gdcli(dir, "run", SOLID_SCENE, "--frames", "1", ...args);
+      assertEquals(r.code, 1, `${args.join(" ")}: ${r.stderr}`);
+      assert(r.stderr.startsWith(`ERR ${code} `), `${args.join(" ")}: ${r.stderr}`);
+    }
+    const r = await gdcli(dir, "run", SOLID_SCENE, "--mask", "1");
+    assertEquals(r.code, 2, r.stderr);
     await clean(dir);
   }));
 

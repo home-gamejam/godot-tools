@@ -15,11 +15,19 @@ extends SceneTree
 ## Expressions (eval, stop_when) run with the scene root as base instance; scene nodes
 ## whose names are valid identifiers are also bound as variables (shallowest wins), so
 ## `Player.health < 5` works.
+##
+## `solid` ({node, rect?, mask?}) reads the physics space after the last frame as a cell
+## grid over a TileMapLayer's cells: per cell "full" / "partial" / "none", by point queries
+## (bodies only, not areas) filtered by `mask` (layer numbers or names; default all).
 
 const Common := preload("res://addons/agent_bridge/commands/common.gd")
 const Version := preload("res://addons/agent_bridge/version.gd")
 
 const MISSING := "<missing>"
+## Largest solid grid side, in cells (as `tilemap solid`).
+const MAX_REGION := 200
+## Point queries per cell side for `solid` (SOLID_SAMPLES² per cell).
+const SOLID_SAMPLES := 6
 
 var _scene: Node
 var _bound_names := PackedStringArray()
@@ -74,6 +82,14 @@ func _run(req: Dictionary) -> Dictionary:
 		if DirAccess.make_dir_recursive_absolute(out_dir) != OK:
 			return Common.err("bad-out-dir", "cannot create %s" % out_dir)
 
+	var solid: Variant = req.get("solid")
+	var solid_mask := 0
+	if solid is Dictionary:
+		var mask: Variant = _layer_mask(solid.get("mask", []))
+		if mask is Dictionary:
+			return mask
+		solid_mask = mask
+
 	var stop_when: Expression = null
 	var stop_text := str(req.get("stop_when", ""))
 
@@ -123,13 +139,19 @@ func _run(req: Dictionary) -> Dictionary:
 	for e in evals:
 		if int(e.get("frame", -1)) >= frames_run:
 			eval_results.append({"frame": int(e.frame), "expr": str(e.get("expr", "")), "error": "not reached (ran %d frames)" % frames_run})
-	return Common.ok({
+	var result := {
 		"frames_run": frames_run,
 		"stopped_by": stopped_by,
 		"samples": samples,
 		"evals": eval_results,
 		"shots": shot_results,
-	})
+	}
+	if solid is Dictionary:
+		var grid: Dictionary = _solid(solid, solid_mask)
+		if grid.has("ok"):
+			return grid
+		result.solid = grid
+	return Common.ok(result)
 
 
 ## Press every action whose range covers `f`; release those whose range ended at f-1.
@@ -203,3 +225,84 @@ func _sample(watch: Array) -> Dictionary:
 				value = Common.fmt(node)
 		values[spec] = value
 	return values
+
+
+## Physics layer numbers or names (ProjectSettings layer_names/2d_physics) to a bit mask;
+## an empty list means every layer. Returns an int or an error dictionary.
+func _layer_mask(layers: Array) -> Variant:
+	if layers.is_empty():
+		return 0xFFFFFFFF
+	var mask := 0
+	for l in layers:
+		var spec := str(l).strip_edges()
+		var n := int(spec) if spec.is_valid_int() else 0
+		if not spec.is_valid_int():
+			for i in range(1, 33):
+				if str(ProjectSettings.get_setting("layer_names/2d_physics/layer_%d" % i, "")) == spec:
+					n = i
+					break
+		if n < 1 or n > 32:
+			return Common.err("unknown-layer", "%s is not a 2D physics layer (1-32 or a name from gdcli project layers)" % spec)
+		mask |= 1 << (n - 1)
+	return mask
+
+
+## "all", or the mask's layer numbers ("1,5").
+static func _mask_text(mask: int) -> String:
+	if mask == 0xFFFFFFFF:
+		return "all"
+	var layers := PackedStringArray()
+	for i in 32:
+		if mask & (1 << i):
+			layers.append(str(i + 1))
+	return ",".join(layers)
+
+
+## The physics space over a TileMapLayer's cells, after the run: each cell's box sampled
+## with SOLID_SAMPLES² point queries in the layer's global transform. Bodies count
+## (static, kinematic, rigid, TileMapLayer collision) when their collision_layer meets
+## `mask`; areas don't. Returns {rect, mask, cells} or an error dictionary.
+func _solid(spec: Dictionary, mask: int) -> Dictionary:
+	var path := str(spec.get("node", ""))
+	var node := _scene.get_node_or_null(NodePath(path))
+	if node == null:
+		return Common.err("unknown-node", "no node %s under the scene root" % path)
+	if not node is TileMapLayer:
+		return Common.err("not-a-tilemap", "%s is a %s, not a TileMapLayer" % [path, node.get_class()])
+	var layer: TileMapLayer = node
+	if layer.tile_set == null:
+		return Common.err("not-a-tilemap", "%s has no TileSet (no cell size)" % path)
+	var rect: Rect2i
+	var r: Variant = spec.get("rect")
+	if r is Array and r.size() == 4:
+		rect = Rect2i(int(r[0]), int(r[1]), int(r[2]), int(r[3]))
+	else:
+		rect = layer.get_used_rect()
+	if rect.size.x > MAX_REGION or rect.size.y > MAX_REGION:
+		return Common.err("region-too-large", "rect %d,%d,%d,%d is larger than %dx%d cells; pass a smaller @x,y,w,h" % [rect.position.x, rect.position.y, rect.size.x, rect.size.y, MAX_REGION, MAX_REGION])
+
+	var space := layer.get_world_2d().direct_space_state
+	var query := PhysicsPointQueryParameters2D.new()
+	query.collision_mask = mask
+	query.collide_with_bodies = true
+	query.collide_with_areas = false
+	var xf := layer.get_global_transform()
+	var size := Vector2(layer.tile_set.tile_size)
+	var cells := []
+	for y in range(rect.position.y, rect.end.y):
+		for x in range(rect.position.x, rect.end.x):
+			var corner := layer.map_to_local(Vector2i(x, y)) - size / 2.0
+			var hits := 0
+			for j in SOLID_SAMPLES:
+				for i in SOLID_SAMPLES:
+					var local := corner + Vector2((i + 0.5) / SOLID_SAMPLES * size.x, (j + 0.5) / SOLID_SAMPLES * size.y)
+					query.position = xf * local
+					if not space.intersect_point(query, 1).is_empty():
+						hits += 1
+			var solid := "full" if hits == SOLID_SAMPLES * SOLID_SAMPLES else ("partial" if hits > 0 else "none")
+			cells.append({"cell": [x, y], "solid": solid})
+	return {
+		"rect": [rect.position.x, rect.position.y, rect.size.x, rect.size.y],
+		"mask": _mask_text(mask),
+		"cells": cells,
+	}

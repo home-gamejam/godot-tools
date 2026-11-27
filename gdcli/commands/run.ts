@@ -9,6 +9,7 @@ import { exchange, lastLines, resPath, runGodot, TIMEOUT_MS } from "../bridge.ts
 import type { Command, Invocation } from "../cli.ts";
 import { loadSuites, type Suite } from "../config.ts";
 import { CommandError, kv, printJson, printOk, table, UsageError } from "../output.ts";
+import { parseRect, type Rect, renderSolid } from "./tilemap.ts";
 
 const RUNNER = "res://addons/agent_bridge/runtime_runner.gd";
 
@@ -30,12 +31,28 @@ interface Eval {
   error?: string;
 }
 
+/** `run --solid`: the physics space after the last frame, per cell of a TileMapLayer. */
+export interface SolidGrid {
+  rect: Rect;
+  /** "all" or the layer numbers, "1,5". */
+  mask: string;
+  cells: { cell: [number, number]; solid: "full" | "partial" | "none" }[];
+}
+
+export interface SolidRequest {
+  node: string;
+  rect?: Rect;
+  /** Physics layer numbers or names; empty = every layer. */
+  mask: string[];
+}
+
 interface RunResult {
   frames_run: number;
   stopped_by: "frames" | "stop_when";
   samples: Sample[];
   evals: Eval[];
   shots: { frame: number; path: string }[];
+  solid?: SolidGrid;
 }
 
 export interface RunRequest {
@@ -49,6 +66,7 @@ export interface RunRequest {
   debug_collisions: boolean;
   out_dir: string;
   stop_when?: string;
+  solid?: SolidRequest;
 }
 
 /**
@@ -69,6 +87,31 @@ export function parseInputSpec(spec: string, usage?: string): InputRange[] {
     for (const action of m[3].split("+")) ranges.push({ from, to, action });
   }
   return ranges;
+}
+
+/** Parses `--solid <node>[@x,y,w,h]` and `--mask <layer>[,<layer>…]`. */
+export function parseSolid(spec: string, mask: string | undefined, usage?: string): SolidRequest {
+  const at = spec.lastIndexOf("@");
+  const node = (at < 0 ? spec : spec.slice(0, at)).trim();
+  if (!node) throw new UsageError(`bad --solid "${spec}" (expected <node>[@x,y,w,h])`, usage);
+  const req: SolidRequest = { node, mask: [] };
+  if (at >= 0) req.rect = parseRect(spec.slice(at + 1), usage);
+  if (mask !== undefined) {
+    req.mask = mask.split(",").map((m) => m.trim());
+    if (req.mask.some((m) => !m)) throw new UsageError(`bad --mask "${mask}" (expected <layer>[,<layer>…])`, usage);
+  }
+  return req;
+}
+
+/** `run --solid`'s records: header, grid rows, counts. */
+export function solidLines(g: SolidGrid): string[] {
+  const count = (s: string) => g.cells.filter((c) => c.solid === s).length;
+  const [x, y, w, h] = g.rect;
+  return [
+    `solid ${kv({ origin: `${x},${y}`, size: `${w}x${h}`, mask: g.mask })}`,
+    ...renderSolid(g.rect, g.cells).slice(1),
+    `solid ${kv({ full: count("full"), partial: count("partial"), none: count("none") })}`,
+  ];
 }
 
 function intFlag(inv: Invocation, name: string, fallback: number, min = 0): number {
@@ -148,8 +191,8 @@ export const runCommands: Command[] = [
     usage:
       "run <scene> [--frames N] [--input <spec>] [--watch <a,b,…>] [--every K] " +
       "[--eval <frame>:<expr>]... [--stop-when <expr>] [--shot <f1,f2,…> | --shot-every K] " +
-      "[--debug-collisions] [--out <dir>]",
-    summary: "run a scene with scripted input; sample values, eval expressions, save frames",
+      "[--debug-collisions] [--out <dir>] [--solid <layer node>[@x,y,w,h] [--mask <layers>]]",
+    summary: "run a scene with scripted input; sample values, eval expressions, save frames, read collision",
     positionals: { min: 1, max: 1 },
     flags: {
       frames: "string",
@@ -162,6 +205,8 @@ export const runCommands: Command[] = [
       "shot-every": "string",
       "debug-collisions": "bool",
       out: "string",
+      solid: "string",
+      mask: "string",
     },
     async run(inv) {
       const usage = inv.command.usage;
@@ -193,6 +238,12 @@ export const runCommands: Command[] = [
         throw new UsageError("--out needs --shot or --shot-every", usage);
       }
 
+      if (typeof inv.flags.solid === "string") {
+        req.solid = parseSolid(inv.flags.solid, inv.flags.mask as string | undefined, usage);
+      } else if (inv.flags.mask !== undefined) {
+        throw new UsageError("--mask needs --solid", usage);
+      }
+
       const r = await runScene(inv.project, req);
       if (inv.json) return printJson(r), 0;
       const records: string[] = [];
@@ -207,7 +258,10 @@ export const runCommands: Command[] = [
         records.push(`eval ${kv({ frame: e.frame, expr: e.expr, ...tail })}`);
       }
       for (const s of r.shots) records.push(`shot ${kv({ frame: s.frame, path: s.path })}`);
-      printOk(inv, { frames: r.frames_run, stopped_by: r.stopped_by }, records);
+      // The grid is already bounded (region-too-large), so it is never truncated.
+      const out = r.solid ? { ...inv, limit: Math.max(inv.limit, records.length + r.solid.rect[3] + 2) } : inv;
+      if (r.solid) records.push(...solidLines(r.solid));
+      printOk(out, { frames: r.frames_run, stopped_by: r.stopped_by }, records);
       return 0;
     },
   },

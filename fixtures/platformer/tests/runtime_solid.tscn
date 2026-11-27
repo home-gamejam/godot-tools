@@ -1,0 +1,11 @@
+[gd_scene format=4]
+
+[ext_resource type="Script" path="res://tests/runtime_solid.gd" id="1_sprm6"]
+[ext_resource type="TileSet" path="res://resources/tiles.tres" id="2_0b0t6"]
+
+[node name="RuntimeSolid" type="Node2D" unique_id=464690625]
+script = ExtResource("1_sprm6")
+
+[node name="TileMapLayer" type="TileMapLayer" parent="." unique_id=1510612738]
+tile_map_data = PackedByteArray("AAAAAAMAAQACAAEAAAABAAMAAQACAAEAAAACAAMAAQACAAEAAAADAAMAAQACAAEAAAAEAAMAAQACAAEAAAAFAAMAAQACAAEAAAAGAAMAAQACAAEAAAAHAAMAAQACAAEAAAAAAAAAAQACAAEAAAAHAAAAAQADAAEAAAA=")
+tile_set = ExtResource("2_0b0t6")

@@ -31,7 +31,7 @@ and `ext_resource` ids, so prefer it over editing Godot's text formats by hand.
 | A scene's nodes and values | `scene tree <scene>` (authored), `--resolved` (effective), `scene get` |
 | Change a scene | `scene set`, `scene add`, `scene remove` |
 | See or change a tile map | `tilemap info`, `tilemap dump` (ASCII grid), `tilemap cell`, `tilemap set / erase / paint` |
-| What collides on a tile map | `tilemap solid` (TileSet collision only) |
+| What collides on a tile map | `tilemap solid` (TileSet collision only, no run); `run <scene> --frames 1 --solid <layer node>[@x,y,w,h] --mask <layers>` (the physics space after `_ready`: bodies and collision the game builds in code, filtered to the layers that stop a body) |
 | Does a behaviour work | `run <scene> --frames N --input <spec> --watch <node:prop,...>`, `--eval`, `--stop-when` |
 | Run the project's tests | `test` (every suite in `gdcli.json`), `test <suite>...`; no `gdcli.json`: `res://tests/run_tests.gd` |
 | What it looks like | `shot <scene> --frame N` (then read the PNG), `run ... --shot 0,30,60` |
@@ -52,6 +52,11 @@ and `ext_resource` ids, so prefer it over editing Godot's text formats by hand.
   deterministic). `--input "0-59:move_right 20:jump"` holds input actions over inclusive
   frame ranges. `--eval` / `--stop-when` are Godot `Expression`s with scene nodes bound by
   name (`"Player.health < 5"`).
+- **`run --solid`** prints `tilemap solid`'s `#` full / `+` partial / `.` none grid
+  (header `solid origin=... size=... mask=...`) for what collides after the last frame.
+  `--mask` is physics layer numbers or `project layers` names (`1,5`, `wall,vent`) and
+  matches bodies' `collision_layer`: pass the `collision_mask` of the body asking "can I
+  get through here". Areas never count.
 
 - **`test`** runs each suite named in the project's `gdcli.json` (`"tests": {"<name>":
   {"script" | "scene", "args", "env", "timeout", "rendered", "realtime"}}`, gdcli's file, beside

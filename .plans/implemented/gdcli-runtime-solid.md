@@ -2,11 +2,11 @@
 
 ## Checklist
 
-- [ ] `run <scene> --solid <scene-node>[@<rect>] [--mask <layers>]`: after the run, a `#` / `+` / `.` grid of the physics space
-- [ ] Fixture: a test scene that adds a `StaticBody2D` in `_ready`, on a layer of its own
-- [ ] Tests for each case below
-- [ ] README (the `run` row and a note under `tilemap solid`) and the skill ("what collides")
-- [ ] Verify on handheld-games' `games/mantle-godot`: a region where `tilemap solid` shows a gap that the tile-shape bridges close shows it closed
+- [x] `run <scene> --solid <scene-node>[@<rect>] [--mask <layers>]`: after the run, a `#` / `+` / `.` grid of the physics space
+- [x] Fixture: a test scene that adds a `StaticBody2D` in `_ready`, on a layer of its own
+- [x] Tests for each case below
+- [x] README (the `run` row and a note under `tilemap solid`) and the skill ("what collides")
+- [x] Verify on handheld-games' `games/mantle-godot`: a region where `tilemap solid` shows a gap that the tile-shape bridges close shows it closed
 
 ## Goal
 
@@ -79,3 +79,17 @@ sealed. An agent asking "can this body get through here" needs the physics space
 ## .gitignore
 
 Nothing new.
+
+## Implementation notes (2026-11-27)
+
+- 6×6 point queries per cell (`SOLID_SAMPLES` in `runtime_runner.gd`), at sub-cell centres.
+- The 200×200 cap (`region-too-large`) applies to an explicit `@x,y,w,h` too, not only the
+  used rect. The node is looked up after the last frame, so a layer made in code counts.
+- `mask=` (and `--json`'s `mask`) prints the resolved layer numbers (`1,5`) or `all`.
+- Fixture: `fixtures/platformer/tests/runtime_solid.tscn` (+ `.gd`) and a fifth named layer,
+  `gates`, in the fixture's `project.godot`. BRIDGE_VERSION 3 (the runner's request gained
+  `solid`); both users ran `gdcli addon sync`.
+- mantle-godot: `regions/overworld.tscn`, `Tall@3,6,30,3`: `tilemap solid` row 7 is
+  `+...###+++#######+++…` (trees, partial), `run --solid` is `+...#####…#` (bridged). Vent at
+  (10,2)-(10,3): `.` under the pilot's mask (`wall,gap,barrier,bodies,strider`), `#` under
+  the mech's (`wall,vent,gap,barrier,strider`).

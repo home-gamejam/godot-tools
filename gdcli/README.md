@@ -62,7 +62,7 @@ Needs `godot` (4.7; `GODOT` overrides the binary) and `deno` on PATH; `run --sho
 | `scene add <scene> <parent> --name <n> (--type <Class> \| --instance <res://…>) [<prop>=<value>...]` | add a node and save |
 | `scene remove <scene> <node>` | remove a node and save |
 | `check [<path>...]` | compile `.gd` files in one headless editor, with the project's autoloads and global classes resolved (default: all except `addons/`); errors as `error res://x.gd:N: msg` |
-| `run <scene> [--frames N] [--input <spec>] [--watch <a,b,…>] [--every K] [--eval <frame>:<expr>]... [--stop-when <expr>] [--shot <f1,f2,…> \| --shot-every K] [--debug-collisions] [--out <dir>]` | run a scene (never saves): table of watched values, eval results, saved frames |
+| `run <scene> [--frames N] [--input <spec>] [--watch <a,b,…>] [--every K] [--eval <frame>:<expr>]... [--stop-when <expr>] [--shot <f1,f2,…> \| --shot-every K] [--debug-collisions] [--out <dir>] [--solid <layer node>[@x,y,w,h] [--mask <layers>]]` | run a scene (never saves): table of watched values, eval results, saved frames; `--solid`: what collides after the last frame, as `tilemap solid`'s grid (below) |
 | `shot <scene> [--frame N] [--input <spec>] [--debug-collisions] [--out <path.png>]` | render one frame (default 30) to a PNG; `OK path=<png>` |
 | `test [<suite>...]` | run the project's test suites (`gdcli.json`, below; without one, `res://tests/run_tests.gd` as `default`), every one or those named, in order: per suite `suite <name> ok\|FAIL [crashed\|timed-out] [passed=<n> failed=<n>]`, its `ok`/`FAIL` lines and failures (or the output's last 20 lines); `OK suites=<n> passed=<n> failed=0`, else `ERR test-failures suites=<n> failed=<n>` |
 | `sprite build <src.aseprite> --sheet <png> --scene <scene> --node <node>` | export the horizontal sheet (replaced only if pixels differ) and write one `SpriteFrames` animation per Aseprite tag (lowercased); other animations are kept. Needs agentsprite |
@@ -71,7 +71,7 @@ Needs `godot` (4.7; `GODOT` overrides the binary) and `deno` on PATH; `run --sho
 | `tileset terrain <tileset.tres> [--source <id>] [--terrain-set <n>] [--terrain <n>] [--tiles <x0>:<y0>-<x1>:<y1>]` | match-corners peering bits from which 8×8 quadrants are mostly opaque; `--tiles` limits it to one atlas block. Needs agentsprite |
 | `tilemap info <scene>:<node>` | `OK cells=<n> rect=<x,y,w,h> tile_size=<w>x<h> tileset=<res path>` |
 | `tilemap dump <scene>:<node> [--rect x,y,w,h] [--format ascii\|cells]` | placed tiles: `origin <x>,<y> size=<w>x<h>` header, a character grid (`.` empty) and a legend `<char> = <source>:<ax>,<ay>[:<alt>]`; or `cell <x>,<y> source= atlas= alt=` lines |
-| `tilemap solid <scene>:<node> [--rect x,y,w,h]` | what the TileSet's collision covers: `#` full, `+` partial, `.` none (not collision a scene builds at run time) |
+| `tilemap solid <scene>:<node> [--rect x,y,w,h]` | what the TileSet's collision covers: `#` full, `+` partial, `.` none (not collision a scene builds at run time: for that, `run <scene> --solid <node>`) |
 | `tilemap cell <scene>:<node> <x>,<y>` | `cell x,y source= atlas= alt= px= solid=full\|partial\|none terrain=<set>:<n>\|none` (empty: `source=-1`; `px` = cell centre in layer coordinates) |
 | `tilemap set <scene>:<node> <x>,<y> <source>:<ax>,<ay>[:<alt>]` | place one tile (no terrain fix-up) and save |
 | `tilemap erase <scene>:<node> --rect x,y,w,h` | remove the tiles in the rect (no terrain fix-up); `OK erased=<n>` |
@@ -104,6 +104,21 @@ Needs `godot` (4.7; `GODOT` overrides the binary) and `deno` on PATH; `run --sho
   to rendered mode on the display. Screenshots go to the OS temp dir, never inside the
   project (Godot would import them). Look at one with an image viewer (an agent: its
   file-reading tool); compare two with `agentsprite image compare <a.png> <b.png>`.
+- **`run --solid <node>[@x,y,w,h] [--mask <layers>]`**: the physics space after the last
+  frame (`--frames 1`: right after `_ready`), over the cells of the `TileMapLayer`
+  `<node>` (relative to the scene root): the rect in its cells, default its used rect
+  (refused, `region-too-large`, beyond 200×200). Per cell `#` when colliding shapes cover
+  it fully, `+` partly, `.` not, from 6×6 point queries inside the cell. Anything that
+  collides counts (static, kinematic, rigid bodies, every TileMapLayer's collision);
+  areas don't. `--mask` takes physics layer numbers or names from `project layers`
+  (`1,5`, `world,gates`; default every layer) and keeps the bodies whose
+  `collision_layer` meets it, i.e. what stops a body with that `collision_mask`. Records,
+  after the others: `solid origin=<x>,<y> size=<w>x<h> mask=<layers>|all`, the rows,
+  `solid full=<n> partial=<n> none=<n>`; `--json` adds `"solid": {"rect", "mask",
+  "cells": [{"cell", "solid"}]}`. Errors: `unknown-node`, `not-a-tilemap`,
+  `unknown-layer`. `tilemap solid` (no `mask=`) is the TileSet's polygons only, without
+  running: a game that builds or bridges collision in code shows gaps there that
+  `run --solid` shows closed.
 - **`test`**: each suite is one Godot launch, `godot --headless --fixed-fps 60 --path
   <project>` (see `rendered` / `realtime` below) then `-s <script>` or `<scene>`, then `-- <args...>`. A suite may print
   `ok <test>` / `FAIL <test>` lines (one word a test; `<test>: <message>` lines are its

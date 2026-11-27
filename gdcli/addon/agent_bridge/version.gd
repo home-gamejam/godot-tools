@@ -4,4 +4,4 @@ extends RefCounted
 ## a response that carries another (`addon-outdated`). Bump both whenever a request or
 ## response shape changes, or the addon changes in a way a project must pick up.
 
-const BRIDGE_VERSION := 2
+const BRIDGE_VERSION := 3
