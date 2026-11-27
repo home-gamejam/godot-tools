@@ -20,7 +20,8 @@ Users so far: `/workspaces/games/space-platformer-2`, and `games/mantle-godot/` 
   `fixtures/platformer/` is a copy of space-platformer-2's game (`level1.tscn`, `Player`,
   `Drone`, a corner-terrain tileset and its Aseprite art). Tests copy a fixture to a temp
   dir; a fixture's `.godot/` import cache is made on the first run and gitignored.
-- `skills/<tool>/`: each tool's agent skill (`SKILL.md`), for projects to mount.
+- `skills/<tool>/`: each tool's agent skill (`SKILL.md`). A project's devcontainer mounts
+  it (and this repo) through `devc config`; see `gdcli/README.md` "Using it in a project".
 - `.plans/`: what's built and what's next, for every tool (`plan.md`). Plan files are
   named `<tool>-<topic>.md`.
 

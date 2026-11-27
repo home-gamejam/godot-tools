@@ -2,10 +2,10 @@
 
 ## Checklist
 
-- [ ] The skill is ready to mount: `skills/gdcli/SKILL.md` matches `gdcli --help` and the plans built so far, and finds gdcli on PATH or at `/workspaces/tools/godot-tools/gdcli/gdcli`
-- [ ] README "Using it in a project": the devc step (below) before the addon step
+- [x] The skill is ready to mount: `skills/gdcli/SKILL.md` matches `gdcli --help` and the plans built so far, and finds gdcli on PATH or at `/workspaces/tools/godot-tools/gdcli/gdcli`
+- [x] README "Using it in a project": the devc step (below) before the addon step
 - [ ] **User:** in space-platformer-2 and handheld-games, `devc config` picks `godot-tools` (source) and `godot-tools/skills/gdcli` (skill), then rebuilds
-- [ ] Each project's docs keep only what's specific to it and point at the skill: space-platformer-2's `CLAUDE.md` "gdcli" section, handheld-games' `games/mantle-godot/README.md` gdcli paragraph
+- [x] Each project's docs keep only what's specific to it and point at the skill: space-platformer-2's `CLAUDE.md` "gdcli" section, handheld-games' `games/mantle-godot/README.md` gdcli paragraph
 - [ ] Check from a session in each rebuilt container: the `gdcli` skill is listed, and `ls /workspaces/tools/godot-tools/gdcli/gdcli` works
 
 ## Goal

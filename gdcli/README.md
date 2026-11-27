@@ -24,9 +24,15 @@ renamed `gdcli` (2026-11-27).
 
 ## Using it in a project
 
-1. Put the CLI on PATH: `ln -s /workspaces/tools/godot-tools/gdcli/gdcli
-   ~/.local/bin/gdcli` (the shim resolves symlinks). It runs from anywhere inside a
-   project: it walks up to the nearest `project.godot`.
+1. Get the repo and the skill into the project's devcontainer: on the host, `devc config`
+   in the project, tick `godot-tools` under source folders (mounted at
+   `/workspaces/tools/godot-tools`) and `godot-tools/skills/gdcli` under skills (mounted at
+   `~/.claude/skills/gdcli`, live), then rebuild. The skill finds the CLI on PATH or at
+   `/workspaces/tools/godot-tools/gdcli/gdcli`; to put it on PATH, `ln -s
+   /workspaces/tools/godot-tools/gdcli/gdcli ~/.local/bin/gdcli` (the shim resolves
+   symlinks). Outside a devcontainer, link the skill by hand: `ln -s
+   /path/to/godot-tools/skills/gdcli ~/.claude/skills/gdcli`. gdcli runs from anywhere
+   inside a project: it walks up to the nearest `project.godot`.
 2. In the project, `gdcli addon install`: copies `addon/agent_bridge/` to the project's
    `addons/agent_bridge/` and adds it to `[editor_plugins]` in `project.godot` (the only
    edit gdcli makes to that file as text; nothing else in it changes). Commit both. The

@@ -1,6 +1,6 @@
 ---
 name: gdcli
-description: Reads and edits Godot 4 projects through Godot itself with the gdcli CLI - scene trees and node properties, tile maps, project settings (inputs, physics layers, autoloads), SpriteFrames from Aseprite, tileset collision - and runs scenes headless with scripted input, watched values and screenshots. Use in any Godot project whose addons/ has agent_bridge, before hand-editing a .tscn, .tres or project.godot, decoding tile_map_data, or writing a throwaway -s script to inspect or debug a scene. Keywords: Godot, .tscn, .tres, TileMapLayer, scene tree, headless, screenshot, gdcli.
+description: Reads and edits Godot 4 projects through Godot itself with the gdcli CLI - scene trees and node properties, tile maps, project settings (inputs, physics layers, autoloads), SpriteFrames from Aseprite, tileset collision - and runs scenes headless with scripted input, watched values and screenshots. Use in any Godot 4 project, before hand-editing a .tscn, .tres or project.godot, decoding tile_map_data, or writing a throwaway -s script to inspect or debug a scene. Keywords: Godot, .tscn, .tres, TileMapLayer, scene tree, headless, screenshot, gdcli.
 ---
 
 # gdcli
@@ -12,7 +12,9 @@ and `ext_resource` ids, so prefer it over editing Godot's text formats by hand.
 ## Before the first call
 
 - **Find it:** `gdcli` on PATH, else `/workspaces/tools/godot-tools/gdcli/gdcli`. Run it
-  from anywhere inside the project; it walks up to the nearest `project.godot`.
+  from anywhere inside the project; it walks up to the nearest `project.godot`. Neither
+  there: tell the user (a devcontainer gets it by mounting godot-tools with `devc
+  config`) before falling back to hand edits.
 - **The project needs gdcli's editor plugin** at `addons/agent_bridge/`, the same version
   as the CLI. `gdcli addon status` checks (`current=true`). If the addon is missing, ask
   before `gdcli addon install` (copies it and enables it in `project.godot`). If a
@@ -50,17 +52,17 @@ and `ext_resource` ids, so prefer it over editing Godot's text formats by hand.
   result. Errors are `ERR <code> <message>` on stderr; exit 1 error, 2 bad invocation.
 - **`run`** never saves. Frame `f` is the f-th physics step (60 per second,
   deterministic). `--input "0-59:move_right 20:jump"` holds input actions over inclusive
-  frame ranges. `--eval` / `--stop-when` are Godot `Expression`s with scene nodes bound by
-  name (`"Player.health < 5"`).
+  frame ranges. `--watch Player:position,Player:velocity:x` samples every `--every`
+  frames (default 30). `--eval <frame>:<expr>` / `--stop-when` are Godot `Expression`s
+  with scene nodes bound by name (`"Player.health < 5"`).
 - **`run --solid`** prints `tilemap solid`'s `#` full / `+` partial / `.` none grid
   (header `solid origin=... size=... mask=...`) for what collides after the last frame.
   `--mask` is physics layer numbers or `project layers` names (`1,5`, `wall,vent`) and
   matches bodies' `collision_layer`: pass the `collision_mask` of the body asking "can I
   get through here". Areas never count.
-
-- **`test`** runs each suite named in the project's `gdcli.json` (`"tests": {"<name>":
-  {"script" | "scene", "args", "env", "timeout", "rendered", "realtime"}}`, gdcli's file, beside
-  `project.godot`) as one Godot launch: `suite <name> ok|FAIL` per suite, then its
+- **`test`** runs each suite in the project's `gdcli.json` (beside `project.godot`;
+  `"tests": {"<name>": {"script" | "scene", "args", "env", "timeout", "rendered",
+  "realtime"}}`) as one Godot launch: `suite <name> ok|FAIL` per suite, then its
   `ok <test>` / `FAIL <test>` lines, or the output's tail when it failed with none. A
   suite that prints no such lines passes or fails on Godot's exit code.
 
