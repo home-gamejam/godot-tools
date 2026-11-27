@@ -1,7 +1,7 @@
 // gdctl-assets tests: `sprite build|check`, `tileset collision|terrain`, against a temp copy
 // of the project. Needs agentsprite (the commands under test drive it).
 //
-//   deno test -A tools/gdctl/tests/assets_test.ts
+//   deno test -A gdctl/tests/assets_test.ts
 
 import * as asp from "../agentsprite.ts";
 import { animationsFromTags, tagFrames } from "../commands/sprite.ts";

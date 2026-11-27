@@ -1,7 +1,7 @@
 // gdctl-tilemap tests: `tilemap info|dump|solid|cell|set|erase|paint`, against a temp copy
 // of the project (level1.tscn in the real repo is never touched).
 //
-//   deno test -A tools/gdctl/tests/tilemap_test.ts
+//   deno test -A gdctl/tests/tilemap_test.ts
 
 import { type CellInfo, parseLayer, parseRect, parseTile, renderDump, renderSolid } from "../commands/tilemap.ts";
 import { assert, assertEquals, exec, gdctl, ok, withCopy } from "./helpers.ts";

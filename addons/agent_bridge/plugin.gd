@@ -3,7 +3,7 @@ extends EditorPlugin
 ## gdctl editor bridge. Inert unless GDCTL_REQUEST is set: the plugin is enabled for
 ## everyone who opens the editor, so normal use must run nothing and write nothing.
 ##
-## With GDCTL_REQUEST (and GDCTL_RESPONSE) set, by `tools/gdctl/gdctl`: wait for the
+## With GDCTL_REQUEST (and GDCTL_RESPONSE) set, by `gdctl`: wait for the
 ## editor filesystem scan, run the request, write the response JSON, quit.
 
 const Dispatcher := preload("res://addons/agent_bridge/dispatcher.gd")

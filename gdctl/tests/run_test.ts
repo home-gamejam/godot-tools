@@ -1,6 +1,6 @@
 // gdctl-run tests: `run`, `shot`, `test` against a temp copy of the project.
 //
-//   deno test -A tools/gdctl/tests/run_test.ts
+//   deno test -A gdctl/tests/run_test.ts
 
 import { parseInputSpec, parseTestOutput } from "../commands/run.ts";
 import { UsageError } from "../output.ts";

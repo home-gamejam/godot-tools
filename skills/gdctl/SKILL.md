@@ -1,0 +1,58 @@
+---
+name: gdctl
+description: Reads and edits Godot 4 projects through Godot itself with the gdctl CLI - scene trees and node properties, tile maps, project settings (inputs, physics layers, autoloads), SpriteFrames from Aseprite, tileset collision - and runs scenes headless with scripted input, watched values and screenshots. Use in any Godot project whose addons/ has agent_bridge, before hand-editing a .tscn, .tres or project.godot, decoding tile_map_data, or writing a throwaway -s script to inspect or debug a scene. Keywords: Godot, .tscn, .tres, TileMapLayer, scene tree, headless, screenshot, gdctl.
+---
+
+# gdctl
+
+`gdctl` sends each request to Godot (the headless editor for reads and writes, a runtime
+runner for `run` / `shot`) and prints the answer. Writes save through Godot, keeping UIDs
+and `ext_resource` ids, so prefer it over editing Godot's text formats by hand.
+
+## Before the first call
+
+- **Find it:** `gdctl` on PATH, else `/workspaces/tools/godot-tools/gdctl/gdctl`. Run it
+  from anywhere inside the project; it walks up to the nearest `project.godot`.
+- **The project needs the plugin:** `addons/agent_bridge/` present and enabled in
+  `project.godot` (`[editor_plugins]`). If it's missing, ask before adding it.
+- **The project's docs win:** its README or CLAUDE.md may name its layers, scenes and
+  any commands that don't work there.
+- `gdctl --help` lists every command; `gdctl <group> <command> --help` shows one.
+
+## Picking a command
+
+| Want | Use |
+|---|---|
+| What the project defines | `project info`, `project inputs`, `project layers` |
+| A scene's nodes and values | `scene tree <scene>` (authored), `--resolved` (effective), `scene get` |
+| Change a scene | `scene set`, `scene add`, `scene remove` |
+| See or change a tile map | `tilemap info`, `tilemap dump` (ASCII grid), `tilemap cell`, `tilemap set / erase / paint` |
+| What collides on a tile map | `tilemap solid` (TileSet collision only) |
+| Does a behaviour work | `run <scene> --frames N --input <spec> --watch <node:prop,...>`, `--eval`, `--stop-when` |
+| What it looks like | `shot <scene> --frame N` (then read the PNG), `run ... --shot 0,30,60` |
+| Parse errors | `check` (unreliable on projects with autoloads) |
+| Sprites and tile data from art | `sprite build / check`, `tileset collision / terrain` (need agentsprite) |
+
+## Conventions
+
+- `<scene>` is a project path (`main.tscn` or `res://main.tscn`); `<node>` is relative to
+  the scene root (`.`, `Player/Camera2D`). Tile map layers are `<scene>:<node>`.
+- **Values are Godot literals:** `Vector2(1, 2)`, `"text"`, `5`, `NodePath("../X")`,
+  resources as `"res://…"`. Anything gdctl prints pastes back into `set` unchanged.
+  Single-quote them in the shell: `'position=Vector2(1, 2)'`.
+- **Output:** first line `OK k=v ...`, then one record per line; `--json` for the raw
+  result. Errors are `ERR <code> <message>` on stderr; exit 1 error, 2 bad invocation.
+- **`run`** never saves. Frame `f` is the f-th physics step (60 per second,
+  deterministic). `--input "0-59:move_right 20:jump"` holds input actions over inclusive
+  frame ranges. `--eval` / `--stop-when` are Godot `Expression`s with scene nodes bound by
+  name (`"Player.health < 5"`).
+
+## Pitfalls
+
+- Each editor-backed call takes ~5 s: batch what you need into one `set` or one `run`.
+- Nodes inside an instanced scene can't be edited from the instancing scene
+  (`not-editable`): edit the instanced `.tscn`.
+- `shot` and `run --shot*` need a display (`xvfb-ensure` in the devcontainers); PNGs go
+  to the OS temp dir, never inside the project.
+- `tilemap set / erase` don't fix up terrain; `tilemap paint` does, but a fully solid
+  `w×h` block needs a `(w+2)×(h+2)` paint. Check with `tilemap solid`.

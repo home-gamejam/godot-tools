@@ -1,4 +1,4 @@
-// Output conventions shared by every gdctl command (see CLAUDE.md "gdctl").
+// Output conventions shared by every gdctl command (see README.md "Output").
 //
 //   stdout: `OK k=v ...` summary line, then one record per line.
 //   --json: the bridge's `result` as JSON instead.

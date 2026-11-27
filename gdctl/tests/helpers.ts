@@ -1,10 +1,27 @@
-// Shared helpers for gdctl tests: run the real CLI against a temp copy of the project
-// (including .godot/, so no re-import), committed as a git baseline.
+// Shared helpers for gdctl tests: run the real CLI against a temp copy of the fixture
+// project (tests/fixture/, a copy of space-platformer-2's game) with this repo's
+// addons/agent_bridge/ copied in, committed as a git baseline.
+//
+// The fixture's .godot/ import cache is not committed: the first test run imports a
+// copy and saves its .godot/ back into tests/fixture/ (gitignored), so later runs skip
+// the import.
 
 export const GDCTL_DIR = new URL("..", import.meta.url).pathname.replace(/\/$/, "");
 export const SHIM = `${GDCTL_DIR}/gdctl`;
-export const PROJECT = GDCTL_DIR.replace(/\/tools\/gdctl$/, "");
+export const REPO = GDCTL_DIR.replace(/\/gdctl$/, "");
+export const PROJECT = `${REPO}/tests/fixture`;
+export const ADDON = `${REPO}/addons/agent_bridge`;
+const GODOT = Deno.env.get("GODOT") ?? "godot";
 const SKIP = new Set([".git", "node_modules"]);
+
+function exists(path: string): boolean {
+  try {
+    Deno.statSync(path);
+    return true;
+  } catch {
+    return false;
+  }
+}
 
 export interface Run {
   code: number;
@@ -30,6 +47,12 @@ export async function withCopy(fn: (dir: string) => Promise<void>): Promise<void
   try {
     const entries = [...Deno.readDirSync(PROJECT)].map((e) => e.name).filter((n) => !SKIP.has(n));
     await must("cp", ["-a", ...entries.map((n) => `${PROJECT}/${n}`), dir], PROJECT);
+    await must("mkdir", ["-p", `${dir}/addons`], dir);
+    await must("cp", ["-a", ADDON, `${dir}/addons/`], dir);
+    if (!exists(`${PROJECT}/.godot`)) {
+      await must("timeout", ["300", GODOT, "--headless", "--path", dir, "--import"], dir);
+      await must("cp", ["-a", `${dir}/.godot`, PROJECT], dir);
+    }
     await must("git", ["init", "-q"], dir);
     await must("git", ["add", "-A"], dir);
     await must("git", ["-c", "user.email=t@t", "-c", "user.name=t", "commit", "-qm", "base"], dir);

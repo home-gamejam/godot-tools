@@ -1,7 +1,7 @@
 // gdctl-core tests: each test copies the project (including .godot/, so no re-import)
 // to a temp dir, makes it a git repo, and runs the real CLI against the copy.
 //
-//   deno test -A tools/gdctl/tests/
+//   deno test -A gdctl/tests/
 
 import { GODOT } from "../bridge.ts";
 import { assert, assertEquals, exec, gdctl, must, ok, withCopy } from "./helpers.ts";
