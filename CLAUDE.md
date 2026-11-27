@@ -1,30 +1,38 @@
 # godot-tools
 
-Agent tooling for Godot 4 projects: `gdctl` (Deno CLI, `gdctl/`) driving the editor plugin
-`addons/agent_bridge/` (GDScript). `README.md` has the layout, the command reference and
-how to run the tests; `.plans/plan.md` has what's built and what's next.
+Agent tooling for Godot 4 projects, one folder per tool. `README.md` lists the tools and
+the layout; each tool's `README.md` has its reference and how to test it;
+`.plans/plan.md` has what's built and what's next for all of them.
 
-## Rules
+## Rules for every tool
+
+- **No game knowledge in a tool**: no scene names, node names, input actions or asset
+  paths in tool code. Game specifics live in `fixtures/` and in each game's own docs.
+  Write every feature as if a project you haven't seen uses it next.
+- **Tests run against `fixtures/`**, never a real game. Change a fixture only to give a
+  test something to read, and keep its own gameplay tests passing. A new kind of project
+  to test against is a new fixture, not edits that bend an existing one.
+- **A new tool** gets `<tool>/` with a `README.md`, an entry in the root README's tools
+  table, a skill in `skills/<tool>/` once it's usable, and plans named `<tool>-*.md`.
+- **Keep the docs in step**: a tool's README and its skill change with its commands.
+
+## gdcli
+
+`gdcli/` (Deno CLI) driving its editor plugin `gdcli/addon/agent_bridge/` (GDScript).
 
 - **Godot does the parsing.** The CLI never parses `.tscn`, `.tres` or `project.godot`;
   it sends a request to Godot and formats the answer. Only the editor plugin writes
   files, and it saves to the same path (that keeps UIDs and `ext_resource` ids).
-- **No game knowledge in `gdctl/` or `addons/`**: no scene names, node names, input
-  actions or asset paths in command code. Game specifics live in `tests/fixture/` and
-  in each game's own docs. Write every command as if a project you haven't seen uses it
-  next.
-- **Output conventions** (`output.ts`, every command): `OK k=v ...` then one record per
-  line; `--json`; `ERR <code> <message>` on stderr; exit 0 ok, 1 error, 2 bad
+- **Output conventions** (`gdcli/output.ts`, every command): `OK k=v ...` then one record
+  per line; `--json`; `ERR <code> <message>` on stderr; exit 0 ok, 1 error, 2 bad
   invocation; `--limit`. Values in Godot literal syntax that round-trips through `set`.
 - **The CLI and the addon change together.** A change to a request's shape touches both
-  `gdctl/commands/<group>.ts` and `addons/agent_bridge/commands/<group>.gd`, in one
-  commit. Projects carry a copy of the addon, so say in the commit when they need to
-  re-copy it.
-- **Tests run against `tests/fixture/`**, never a real game. Add a test for each command
-  or flag. The fixture is a copy of space-platformer-2's game; change it only to give a
-  test something to read, and keep its gameplay tests (`tests/run_tests.gd`) passing.
-- Keep `README.md`'s command table and `skills/gdctl/SKILL.md` in step with
-  `gdctl --help` when commands change.
+  `gdcli/commands/<group>.ts` and `gdcli/addon/agent_bridge/commands/<group>.gd`, in one
+  commit. Projects carry a copy of the addon at `addons/agent_bridge/`, so say in the
+  commit when they need to re-copy it.
+- Keep `gdcli/README.md`'s command table and `skills/gdcli/SKILL.md` in step with
+  `gdcli --help`.
+- Named `gdctl` until 2026-11-27: older commits and the completed plans' history say so.
 
 ## Plans
 

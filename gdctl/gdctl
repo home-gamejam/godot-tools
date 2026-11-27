@@ -1,3 +1,0 @@
-#!/usr/bin/env bash
-# gdctl: agent CLI for Godot projects. See README.md.
-exec deno run -A "$(dirname "$(readlink -f "$0")")/main.ts" "$@"
