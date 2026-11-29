@@ -4,9 +4,9 @@
 
 - [x] The skill is ready to mount: `skills/gdcli/SKILL.md` matches `gdcli --help` and the plans built so far, and finds gdcli on PATH or at `/workspaces/tools/godot-tools/gdcli/gdcli`
 - [x] README "Using it in a project": the devc step (below) before the addon step
-- [ ] **User:** in space-platformer-2 and handheld-games, `devc config` picks `godot-tools` (source) and `godot-tools/skills/gdcli` (skill), then rebuilds
+- [x] **User:** in the cockpit container (where the user works on every repo; see As built), `devc config` picks `godot-tools` (source) and `godot-tools/skills/gdcli` (skill), then rebuilds
 - [x] Each project's docs keep only what's specific to it and point at the skill: space-platformer-2's `CLAUDE.md` "gdcli" section, handheld-games' `games/mantle-godot/README.md` gdcli paragraph
-- [ ] Check from a session in each rebuilt container: the `gdcli` skill is listed, and `ls /workspaces/tools/godot-tools/gdcli/gdcli` works
+- [x] Check from a session in the rebuilt container: the `gdcli` skill is listed, and `ls /workspaces/tools/godot-tools/gdcli/gdcli` works
 
 ## Goal
 
@@ -67,3 +67,14 @@ project's docs, which repeat the command list and drift.
 ## .gitignore
 
 Nothing new.
+
+## As built (2026-11-28)
+
+- The user works on every repo from one devcontainer, cockpit (`/workspaces/cockpit`),
+  not each game's own, so that is the container set up: `devc config` there mounts
+  `godot-tools` (source) and `godot-tools/skills/gdcli` (skill), and its overlay's
+  `remoteEnv` puts `/workspaces/tools/godot-tools/gdcli` on PATH. Checked after the
+  rebuild: the `gdcli` skill is listed, `which gdcli` finds the shim, and
+  `gdcli addon status` in space-platformer-2 is `current=true`.
+- space-platformer-2's and handheld-games' own overlays are left without the mounts. If a
+  game is ever worked on in its own container, run the same `devc config` picks there.
