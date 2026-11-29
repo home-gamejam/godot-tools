@@ -14,6 +14,8 @@ the layout; each tool's `README.md` has its reference and how to test it;
   to test against is a new fixture, not edits that bend an existing one.
 - **A new tool** gets `<tool>/` with a `README.md`, an entry in the root README's tools
   table, a skill in `skills/<tool>/` once it's usable, and plans named `<tool>-*.md`.
+  Releasing it: a name in `install.sh`'s `TOOLS`, a `--version` flag, a
+  `release-<tool>.yml` and `<tool>-v*` tags; the installer is shared.
 - **Keep the docs in step**: a tool's README and its skill change with its commands.
 
 ## gdcli
@@ -32,6 +34,11 @@ the layout; each tool's `README.md` has its reference and how to test it;
   commit when they need to re-copy it.
 - Keep `gdcli/README.md`'s command table and `skills/gdcli/SKILL.md` in step with
   `gdcli --help`.
+- **Releasing:** bump `GDCLI_VERSION` in `gdcli/version.ts` (semver; separate from
+  `BRIDGE_VERSION`), commit, then tag `gdcli-v<version>` and push the tag (ask first).
+  `.github/workflows/release-gdcli.yml` builds, publishes that release and moves the
+  rolling `gdcli-latest` pre-release, which `install.sh` installs by default. Check
+  `deno task build` locally first.
 - Named `gdctl` until 2026-11-27: older commits and the completed plans' history say so.
 
 ## Plans

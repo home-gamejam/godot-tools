@@ -126,6 +126,7 @@ export function usageAll(commands: Command[]): string {
     ...lines,
     "",
     "Values use Godot literal syntax: Vector2(1, 2), \"text\", 5, true, NodePath(\"../X\").",
+    "gdcli --version prints the CLI's version and the addon protocol (bridge=) it expects.",
   ].join("\n");
 }
 

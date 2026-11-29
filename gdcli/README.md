@@ -24,15 +24,18 @@ renamed `gdcli` (2026-11-27).
 
 ## Using it in a project
 
-1. Get the repo and the skill into the project's devcontainer: on the host, `devc config`
-   in the project, tick `godot-tools` under source folders (mounted at
-   `/workspaces/tools/godot-tools`) and `godot-tools/skills/gdcli` under skills (mounted at
-   `~/.claude/skills/gdcli`, live), then rebuild. The skill finds the CLI on PATH or at
-   `/workspaces/tools/godot-tools/gdcli/gdcli`; to put it on PATH, `ln -s
-   /workspaces/tools/godot-tools/gdcli/gdcli ~/.local/bin/gdcli` (the shim resolves
-   symlinks). Outside a devcontainer, link the skill by hand: `ln -s
-   /path/to/godot-tools/skills/gdcli ~/.claude/skills/gdcli`. gdcli runs from anywhere
-   inside a project: it walks up to the nearest `project.godot`.
+1. Install gdcli: the one-liner in the root README's "Install" (a standalone binary with
+   the addon inside; the setup-script line there for Claude Code cloud sessions). Or, from a
+   checkout, `./install.sh --from-source` links `~/.local/bin/gdcli` to this shim, which
+   runs the source with `deno`. Link the skill: `ln -s /path/to/godot-tools/skills/gdcli
+   ~/.claude/skills/gdcli`. gdcli runs from anywhere inside a project: it walks up to the
+   nearest `project.godot`.
+
+   The author's devcontainers mount the checkout and the skill instead: `devc config` in
+   the project on the host, tick `godot-tools` under source folders (mounted at
+   `/workspaces/tools/godot-tools`) and `godot-tools/skills/gdcli` under skills (mounted
+   at `~/.claude/skills/gdcli`, live), rebuild, and put
+   `/workspaces/tools/godot-tools/gdcli` on PATH.
 2. In the project, `gdcli addon install`: copies `addon/agent_bridge/` to the project's
    `addons/agent_bridge/` and adds it to `[editor_plugins]` in `project.godot` (the only
    edit gdcli makes to that file as text; nothing else in it changes). Commit both. The
@@ -48,7 +51,7 @@ another one fails every editor or `run` command with `ERR addon-outdated ... run
 addon sync`. Bump both when a request or response shape changes or the addon changes in a
 way projects must pick up.
 
-Needs `godot` (4.7; `GODOT` overrides the binary) and `deno` on PATH; `run --shot*` and
+Needs `godot` (4.7; `GODOT` overrides the binary) on PATH, and `deno` when run from source; `run --shot*` and
 `shot` need a display (`xvfb-ensure` in the devcontainers); `sprite` and `tileset` need
 `agentsprite` (`AGENTSPRITE` overrides it).
 
@@ -177,8 +180,16 @@ commit it). Today it names the test suites `gdcli test` runs, in the file's orde
 deno check main.ts tests/*.ts
 deno test -A tests/                 # from gdcli/; ~6 min; needs godot, a display for shot tests
 deno test -A tests/core_test.ts     # one file
+deno task build                     # ../dist/gdcli/<target>/gdcli for 4 targets, plus release/
+deno task build --current           # just this machine's binary, for a quick check
 ```
 
 Tests copy `../fixtures/platformer/` to a temp dir, install the addon with `gdcli addon
 install`, commit it as a git baseline and run the real CLI against the copy. The first run imports the fixture once and
-keeps its `.godot/` (gitignored). The repo's rules are in `../CLAUDE.md`.
+keeps its `.godot/` (gitignored). The repo's rules, and how to cut a release, are in
+`../CLAUDE.md`.
+
+The build is `deno compile` with `addon/` included, so a binary's `addon install` writes
+the addon that matches it. `version.ts` holds `GDCLI_VERSION` (the release; `gdcli
+--version` prints it with `bridge=`), separate from `BRIDGE_VERSION` (the CLI-to-addon
+protocol).

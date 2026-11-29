@@ -17,7 +17,7 @@ completed plans are kept as written there: read `gdctl` as `gdcli`, `tools/gdctl
 
 | Order | Plan | Summary | Depends on |
 |---|---|---|---|
-| 2 | [gdcli-release](pending/gdcli-release.md) | `deno compile` binaries with the addon bundled, `gdcli --version`, a `curl \| bash` installer (`install.sh`, also `--from-source`), a tag-driven release workflow. Published on GitHub Releases of the public `home-gamejam/godot-tools` (MIT). Has a user step (create the repo) | 1 |
+| 2 | [gdcli-release](pending/gdcli-release.md) | `deno compile` binaries with the addon bundled, `gdcli --version`, a `curl \| bash` installer (`install.sh`, also `--from-source`), a tag-driven release workflow. Published on GitHub Releases of the public `home-gamejam/godot-tools` (MIT). Has a user step (create the repo). **Built and tested locally; waiting on the repo, the push and the first tag** | 1 |
 
 ## Not Ready
 

@@ -1,0 +1,69 @@
+# A pushed `gdcli-v<version>` tag builds gdcli for every target and publishes the
+# `gdcli-v<version>` release, then points the rolling `gdcli-latest` pre-release at the
+# same files (install.sh's default). See CLAUDE.md "Releasing".
+name: release-gdcli
+
+on:
+  push:
+    tags: ["gdcli-v*"]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-gdcli
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TAG: ${{ github.ref_name }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: denoland/setup-deno@22d081ff2d3a40755e97629de92e3bcbfa7cf2ed # v2.0.5
+        with:
+          deno-version: 2.9.8
+
+      - name: Tag matches GDCLI_VERSION
+        working-directory: gdcli
+        run: |
+          v=$(deno eval 'import { GDCLI_VERSION } from "./version.ts"; console.log(GDCLI_VERSION)')
+          if [ "$TAG" != "gdcli-v$v" ]; then
+            echo "::error::tag $TAG doesn't match gdcli/version.ts (gdcli-v$v)"
+            exit 1
+          fi
+          echo "VERSION=$v" >> "$GITHUB_ENV"
+
+      - name: Build
+        working-directory: gdcli
+        run: deno task build
+
+      - name: Smoke test the linux-x86_64 binary
+        run: |
+          bin="$PWD/dist/gdcli/x86_64-unknown-linux-gnu/gdcli"
+          "$bin" --version
+          proj=$(mktemp -d)
+          cp -a fixtures/platformer/. "$proj"
+          (cd "$proj" && "$bin" addon install && "$bin" addon status)
+          (cd dist/gdcli/release && sha256sum -c SHA256SUMS)
+
+      - name: Publish ${{ github.ref_name }}
+        run: |
+          gh release create "$TAG" dist/gdcli/release/* \
+            --verify-tag --title "gdcli $VERSION" \
+            --notes "gdcli $VERSION. Install: \`curl -fsSL https://raw.githubusercontent.com/${{ github.repository }}/main/install.sh | sh -s -- --version $VERSION\`"
+
+      - name: Update gdcli-latest
+        run: |
+          git tag -f gdcli-latest
+          git push -f origin refs/tags/gdcli-latest
+          if gh release view gdcli-latest >/dev/null 2>&1; then
+            gh release upload gdcli-latest dist/gdcli/release/* --clobber
+            gh release edit gdcli-latest --prerelease --title "gdcli latest ($VERSION)"
+          else
+            gh release create gdcli-latest dist/gdcli/release/* --prerelease \
+              --title "gdcli latest ($VERSION)" \
+              --notes "Rolling: always the newest gdcli release. install.sh installs from here by default."
+          fi

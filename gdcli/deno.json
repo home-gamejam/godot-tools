@@ -1,6 +1,7 @@
 {
   "tasks": {
-    "test": "deno test -A tests/"
+    "test": "deno test -A tests/",
+    "build": "deno run -A build.ts"
   },
   "fmt": {
     "lineWidth": 100

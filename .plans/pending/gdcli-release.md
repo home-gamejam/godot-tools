@@ -2,15 +2,42 @@
 
 ## Checklist
 
-- [ ] Going public: `LICENSE` (MIT), docs read well to a stranger (see "Going public")
+- [x] Going public: `LICENSE` (MIT), docs read well to a stranger (see "Going public")
 - [ ] **User:** create the empty public repo `home-gamejam/godot-tools` on GitHub; then add it as `origin` and push `main`
-- [ ] `gdcli/version.ts` and `gdcli --version`
-- [ ] `deno task build`: `dist/gdcli/<target>/gdcli` for the four targets, addon included; `dist/gdcli/SHA256SUMS`
-- [ ] The compiled binary runs `addon install` from its bundled files (checked on linux-x86_64 here)
-- [ ] `install.sh` at the repo root: the `curl | bash` installer, plus `--from-source` for a checkout
-- [ ] `.github/workflows/release-gdcli.yml`: a `gdcli-v*` tag builds and publishes a GitHub release
-- [ ] First release published; the installer run from its URL in a clean container installs it
-- [ ] Docs: root README "Install", `gdcli/README.md` "Using it in a project", the skill's "Find it", `CLAUDE.md` (how to cut a release)
+- [x] `gdcli/version.ts` and `gdcli --version`
+- [x] `deno task build`: `dist/gdcli/<target>/gdcli` for the four targets, addon included; `dist/gdcli/SHA256SUMS`
+- [x] The compiled binary runs `addon install` from its bundled files (checked on linux-x86_64 here)
+- [x] `install.sh` at the repo root: the `curl | bash` installer, plus `--from-source` for a checkout
+- [x] `.github/workflows/release-gdcli.yml`: a `gdcli-v*` tag builds and publishes a GitHub release
+- [ ] First release published (push the `gdcli-v0.1.0` tag); the installer run from its URL in a clean container installs it
+- [ ] **User:** in a Claude Code cloud session with the default network access, the setup-script line installs it (unconfirmed by the docs; see "Cloud sessions")
+- [x] Docs: root README "Install", `gdcli/README.md` "Using it in a project", the skill's "Find it", `CLAUDE.md` (how to cut a release)
+
+## Changes made while implementing (2026-11-29)
+
+- **Published binaries are gzipped** (`gdcli-<target>.gz`, ~35 MB from ~105 MB), since
+  download time is most of an install in a cloud session. `SHA256SUMS` in a release covers
+  the `.gz` files; the installer verifies, then `gzip -dc`s (gzip joins the needed tools).
+- **`deno task build` also writes `dist/gdcli/release/`**: the exact published files
+  (`.gz`s, their `SHA256SUMS`, `install.sh`), so the workflow and local installer tests
+  use the same dir. `dist/gdcli/<target>/gdcli` and its `SHA256SUMS` are as planned.
+  `--current` builds only this machine's target (no release dir).
+- **The one-liner pipes to `sh`**, not `bash` (the script is POSIX; checked under dash).
+- **The skill installs gdcli when it's missing** (in a cloud session without asking).
+- The workflow also runs the compiled binary's `addon install` into a fixture copy, which
+  needs no Godot.
+
+## Cloud sessions
+
+From code.claude.com's cloud-environments page (read 2026-11-29): the default network
+access ("Limited" with package managers) allows `github.com`, `raw.githubusercontent.com`,
+`objects.githubusercontent.com` and `release-assets.githubusercontent.com`. GitHub traffic
+goes through a proxy that 403s API calls and source archives for repos not attached to the
+session; raw files of public repos are documented as reachable, release downloads aren't
+mentioned either way. So the installer uses only plain `curl` of `releases/download/...`
+(no `api.github.com`, no `gh`), and the rolling `gdcli-latest` tag means no API lookup of
+the newest version. Recommended: the environment's setup script (root, cached ~7 days)
+with `--bin-dir /usr/local/bin`.
 
 ## Goal
 

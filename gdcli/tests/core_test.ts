@@ -3,12 +3,24 @@
 //
 //   deno test -A gdcli/tests/
 
-import { GODOT } from "../bridge.ts";
+import { BRIDGE_VERSION, GODOT } from "../bridge.ts";
+import { GDCLI_VERSION } from "../version.ts";
 import { assert, assertEquals, exec, gdcli, must, ok, withCopy } from "./helpers.ts";
 
 // First-save normalization: the editor adds unique_id= to nodes and uid= to ext_resources
 // (the latter once the referenced file has a uid, e.g. player.tscn after `sprite build`).
 const stripIds = (s: string) => s.replace(/ unique_id=\d+/g, "").replace(/ uid="uid:\/\/[a-z0-9]+"/g, "");
+
+Deno.test("--version prints the CLI and bridge versions, without a project", async () => {
+  const dir = await Deno.makeTempDir({ prefix: "gdcli-test-" });
+  try {
+    const r = await gdcli(dir, "--version");
+    assertEquals(r.code, 0, r.stderr);
+    assertEquals(r.stdout, `gdcli ${GDCLI_VERSION} bridge=${BRIDGE_VERSION}\n`);
+  } finally {
+    await Deno.remove(dir, { recursive: true });
+  }
+});
 
 Deno.test("project inputs lists the game's actions with their keys", () =>
   withCopy(async (dir) => {

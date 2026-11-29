@@ -1,7 +1,7 @@
 // gdcli entry point: parse args, dispatch, print, exit.
 // Godot does all parsing and saving; this CLI only sends requests and formats answers.
 
-import { findProject } from "./bridge.ts";
+import { BRIDGE_VERSION, findProject } from "./bridge.ts";
 import { type Command, groupOf, parse, usageAll, usageGroup } from "./cli.ts";
 import { addonCommands } from "./commands/addon.ts";
 import { checkCommands } from "./commands/check.ts";
@@ -12,6 +12,7 @@ import { spriteCommands } from "./commands/sprite.ts";
 import { tilemapCommands } from "./commands/tilemap.ts";
 import { tilesetCommands } from "./commands/tileset.ts";
 import { CommandError, EXIT_ERROR, EXIT_USAGE, UsageError } from "./output.ts";
+import { GDCLI_VERSION } from "./version.ts";
 
 export const COMMANDS: Command[] = [
   ...projectCommands,
@@ -25,6 +26,10 @@ export const COMMANDS: Command[] = [
 ];
 
 export async function main(argv: string[]): Promise<number> {
+  if (argv.length === 1 && argv[0] === "--version") {
+    console.log(`gdcli ${GDCLI_VERSION} bridge=${BRIDGE_VERSION}`);
+    return 0;
+  }
   if (argv.length === 0 || argv[0] === "--help" || argv[0] === "help") {
     (argv.length ? console.log : console.error)(usageAll(COMMANDS));
     return argv.length ? 0 : EXIT_USAGE;

@@ -11,10 +11,13 @@ and `ext_resource` ids, so prefer it over editing Godot's text formats by hand.
 
 ## Before the first call
 
-- **Find it:** `gdcli` on PATH, else `/workspaces/tools/godot-tools/gdcli/gdcli`. Run it
-  from anywhere inside the project; it walks up to the nearest `project.godot`. Neither
-  there: tell the user (a devcontainer gets it by mounting godot-tools with `devc
-  config`) before falling back to hand edits.
+- **Find it:** `gdcli` on PATH, else `/workspaces/tools/godot-tools/gdcli/gdcli` (the
+  author's devcontainers), else `~/.local/bin/gdcli`. Run it from anywhere inside the
+  project; it walks up to the nearest `project.godot`. Not there: install it, no sudo,
+  into `~/.local/bin` (in a cloud session, just do it; elsewhere, ask first):
+  `curl -fsSL https://raw.githubusercontent.com/home-gamejam/godot-tools/main/install.sh | sh`.
+  It needs `godot` on PATH (or `GODOT`); without Godot, tell the user before falling back
+  to hand edits.
 - **The project needs gdcli's editor plugin** at `addons/agent_bridge/`, the same version
   as the CLI. `gdcli addon status` checks (`current=true`). If the addon is missing, ask
   before `gdcli addon install` (copies it and enables it in `project.godot`). If a

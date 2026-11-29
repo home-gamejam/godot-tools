@@ -1,7 +1,34 @@
 # godot-tools
 
-Tools for agent game development in Godot 4, shared by every Godot project. Each tool has
-its own folder, README and skill; they share the test fixtures and the plans.
+Command-line tools that let coding agents (Claude Code and the like) work on Godot 4
+projects through Godot itself, instead of hand-editing `.tscn` files or writing throwaway
+scripts. Each tool has its own folder, README and agent skill; they share the test
+fixtures and the plans. MIT licensed.
+
+## Install
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/home-gamejam/godot-tools/main/install.sh | sh
+```
+
+Installs every tool's standalone binary (no Deno needed; Linux and macOS, x86_64 and
+arm64) into `~/.local/bin`, checksum-verified. Options go after `sh -s --`:
+`--version <v>` pins a release, `--bin-dir <dir>` (or `$GODOT_TOOLS_BIN`) picks the
+directory, tool names install only those. Running it again updates in place. Godot 4 itself
+isn't installed: put `godot` on PATH or set `GODOT`.
+
+- **Claude Code cloud sessions:** add the line to the environment's setup script (it runs
+  as root before the session and is cached), with a bin dir on PATH:
+  `curl -fsSL https://raw.githubusercontent.com/home-gamejam/godot-tools/main/install.sh | sh -s -- --bin-dir /usr/local/bin`.
+  The default network access ("Limited", package managers allowed) reaches
+  `raw.githubusercontent.com` and GitHub release downloads; the repo needn't be attached
+  to the session.
+- **Devcontainers:** the same line in `postCreateCommand`, or mount a checkout and run
+  `./install.sh --from-source` to link its tools (runs from source; needs `deno`).
+- **Pinned files:** every release is at
+  `https://github.com/home-gamejam/godot-tools/releases/download/<tool>-v<version>/`
+  (`<tool>-<target>.gz`, `SHA256SUMS`, that release's `install.sh`); `<tool>-latest/` is
+  the newest.
 
 ## Tools
 
@@ -9,8 +36,8 @@ its own folder, README and skill; they share the test fixtures and the plans.
 |---|---|
 | [`gdcli`](gdcli/README.md) | CLI for reading and editing a Godot project through Godot itself (scenes, tile maps, project settings, sprites and tile data from art) and for running scenes with scripted input and screenshots. Comes with an editor plugin each project carries a copy of. |
 
-Users so far: `/workspaces/games/space-platformer-2`, and `games/mantle-godot/` in
-`/workspaces/games/handheld-games`.
+Users so far (the author's own games): `space-platformer-2`, and `games/mantle-godot/` in
+`handheld-games`.
 
 ## Layout
 
@@ -20,12 +47,16 @@ Users so far: `/workspaces/games/space-platformer-2`, and `games/mantle-godot/` 
   `fixtures/platformer/` is a copy of space-platformer-2's game (`level1.tscn`, `Player`,
   `Drone`, a corner-terrain tileset and its Aseprite art). Tests copy a fixture to a temp
   dir; a fixture's `.godot/` import cache is made on the first run and gitignored.
-- `skills/<tool>/`: each tool's agent skill (`SKILL.md`). A project's devcontainer mounts
-  it (and this repo) through `devc config`; see `gdcli/README.md` "Using it in a project".
+- `skills/<tool>/`: each tool's agent skill (`SKILL.md`). Link or mount it into
+  `~/.claude/skills/<tool>`; see `gdcli/README.md` "Using it in a project".
+- `install.sh`: the installer above. `dist/` (gitignored) is build output
+  (`deno task build` in a tool's folder).
+- `.github/workflows/release-<tool>.yml`: a `<tool>-v<version>` tag publishes a release.
 - `.plans/`: what's built and what's next, for every tool (`plan.md`). Plan files are
   named `<tool>-<topic>.md`.
 
 ## Needs
 
-`godot` 4.7 and `deno` on PATH; a display for rendered runs (`xvfb-ensure` in the
-devcontainers). Each tool's README lists anything else.
+`godot` 4.7 on PATH (or `GODOT`); a display for rendered runs (Xvfb on a headless Linux
+box). Working on the tools themselves needs `deno`. Each tool's README lists anything
+else.
