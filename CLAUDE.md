@@ -38,7 +38,9 @@ the layout; each tool's `README.md` has its reference and how to test it;
   `BRIDGE_VERSION`), commit, then tag `gdcli-v<version>` and push the tag (ask first).
   `.github/workflows/release-gdcli.yml` builds, publishes that release and moves the
   rolling `gdcli-latest` pre-release, which `install.sh` installs by default. Check
-  `deno task build` locally first.
+  `deno task build` locally first. Each release carries `gdcli-skill.zip`; when the
+  skill changed, tell the user to re-upload it in the Claude app (the uploaded copy
+  doesn't follow the repo).
 - Named `gdctl` until 2026-11-27: older commits and the completed plans' history say so.
 
 ## Plans

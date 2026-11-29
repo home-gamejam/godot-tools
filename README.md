@@ -23,12 +23,18 @@ isn't installed: put `godot` on PATH or set `GODOT`.
   The default network access ("Limited", package managers allowed) reaches
   `raw.githubusercontent.com` and GitHub release downloads; the repo needn't be attached
   to the session.
+- **The agent skill, everywhere:** upload `gdcli-skill.zip` from the newest release
+  ([`gdcli-latest`](https://github.com/home-gamejam/godot-tools/releases/tag/gdcli-latest))
+  in the Claude app (Settings → Capabilities → Skills). Skills enabled on a claude.ai
+  account load in its cloud sessions and in terminal sessions signed in to it, and the
+  skill installs gdcli itself when it's missing, so a cloud session needs no setup
+  script for gdcli. Re-upload after a release that changes the skill.
 - **Devcontainers:** the same line in `postCreateCommand`, or mount a checkout and run
   `./install.sh --from-source` to link its tools (runs from source; needs `deno`).
 - **Pinned files:** every release is at
   `https://github.com/home-gamejam/godot-tools/releases/download/<tool>-v<version>/`
-  (`<tool>-<target>.gz`, `SHA256SUMS`, that release's `install.sh`); `<tool>-latest/` is
-  the newest.
+  (`<tool>-<target>.gz`, `SHA256SUMS`, that release's `install.sh`, `<tool>-skill.zip`);
+  `<tool>-latest/` is the newest.
 
 ## Tools
 

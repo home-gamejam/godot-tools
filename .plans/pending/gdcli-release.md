@@ -10,7 +10,8 @@
 - [x] `install.sh` at the repo root: the `curl | bash` installer, plus `--from-source` for a checkout
 - [x] `.github/workflows/release-gdcli.yml`: a `gdcli-v*` tag builds and publishes a GitHub release
 - [x] First release published (`gdcli-v0.1.0`, 2026-11-29, workflow green); the one-liner, `--version 0.1.0` and the release's own `install.sh` each install the same binary into an empty dir (~5 s here)
-- [ ] **User:** in a Claude Code cloud session with the default network access, the setup-script line installs it (unconfirmed by the docs; see "Cloud sessions")
+- [ ] `gdcli-skill.zip` in the next release (`gdcli-v0.1.1`: skill and build changes only)
+- [ ] **User:** upload it in the Claude app; in a cloud session with the default network access, the skill installs gdcli (release downloads unconfirmed by the docs; see "Cloud sessions")
 - [x] Docs: root README "Install", `gdcli/README.md` "Using it in a project", the skill's "Find it", `CLAUDE.md` (how to cut a release)
 
 ## Changes made while implementing (2026-11-29)
@@ -23,7 +24,11 @@
   use the same dir. `dist/gdcli/<target>/gdcli` and its `SHA256SUMS` are as planned.
   `--current` builds only this machine's target (no release dir).
 - **The one-liner pipes to `sh`**, not `bash` (the script is POSIX; checked under dash).
-- **The skill installs gdcli when it's missing** (in a cloud session without asking).
+- **The skill installs gdcli when it's missing** (in a cloud session without asking;
+  `/usr/local/bin` as root, else `~/.local/bin`). Each release also carries
+  `gdcli-skill.zip` (`gdcli/SKILL.md`, the layout a claude.ai upload wants): skills
+  enabled on the claude.ai account load in cloud sessions (code.claude.com/docs skills
+  page, read 2026-11-29), so the uploaded skill replaces a per-environment setup script.
 - The workflow also runs the compiled binary's `addon install` into a fixture copy, which
   needs no Godot.
 

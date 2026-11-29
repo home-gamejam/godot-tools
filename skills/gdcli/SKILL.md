@@ -13,11 +13,21 @@ and `ext_resource` ids, so prefer it over editing Godot's text formats by hand.
 
 - **Find it:** `gdcli` on PATH, else `/workspaces/tools/godot-tools/gdcli/gdcli` (the
   author's devcontainers), else `~/.local/bin/gdcli`. Run it from anywhere inside the
-  project; it walks up to the nearest `project.godot`. Not there: install it, no sudo,
-  into `~/.local/bin` (in a cloud session, just do it; elsewhere, ask first):
-  `curl -fsSL https://raw.githubusercontent.com/home-gamejam/godot-tools/main/install.sh | sh`.
-  It needs `godot` on PATH (or `GODOT`); without Godot, tell the user before falling back
-  to hand edits.
+  project; it walks up to the nearest `project.godot`.
+- **Not installed: install it.** In a cloud session (`CLAUDE_CODE_REMOTE=true`) just do
+  it; elsewhere ask first. One standalone binary, checksum-verified, from the GitHub
+  releases of `home-gamejam/godot-tools` (no Deno, no sudo; reruns update it):
+
+  ```sh
+  curl -fsSL https://raw.githubusercontent.com/home-gamejam/godot-tools/main/install.sh | sh -s -- --bin-dir "$( [ "$(id -u)" = 0 ] && echo /usr/local/bin || echo "$HOME/.local/bin" )"
+  ```
+
+  It prints `OK gdcli=<path> version=<v>`. If it warns the dir isn't on PATH, call gdcli
+  by that path (each shell starts fresh, so an `export` doesn't last). `--version <v>`
+  pins a release. A failed download (`ERR download-failed`) in a cloud session usually
+  means the environment's network access blocks GitHub: tell the user.
+- **It needs Godot 4** (`godot` on PATH, or `GODOT` set to the binary); the installer
+  warns when it's missing. Without Godot, tell the user before falling back to hand edits.
 - **The project needs gdcli's editor plugin** at `addons/agent_bridge/`, the same version
   as the CLI. `gdcli addon status` checks (`current=true`). If the addon is missing, ask
   before `gdcli addon install` (copies it and enables it in `project.godot`). If a
