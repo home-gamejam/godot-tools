@@ -13,7 +13,9 @@ the layout; each tool's `README.md` has its reference and how to test it;
   test something to read, and keep its own gameplay tests passing. A new kind of project
   to test against is a new fixture, not edits that bend an existing one.
 - **A new tool** gets `<tool>/` with a `README.md`, an entry in the root README's tools
-  table, a skill in `skills/<tool>/` once it's usable, and plans named `<tool>-*.md`.
+  table, a skill in `skills/<skill-name>/` once it's usable (written to the
+  `skill-authoring` skill, named noun-verb to match its folder, e.g. gdcli's
+  `godot-project-editing`), and plans named `<tool>-*.md`.
   Releasing it: a name in `install.sh`'s `TOOLS`, a `--version` flag, a
   `release-<tool>.yml` and `<tool>-v*` tags; the installer is shared.
 - **Keep the docs in step**: a tool's README and its skill change with its commands.
@@ -32,7 +34,7 @@ the layout; each tool's `README.md` has its reference and how to test it;
   `gdcli/commands/<group>.ts` and `gdcli/addon/agent_bridge/commands/<group>.gd`, in one
   commit. Projects carry a copy of the addon at `addons/agent_bridge/`, so say in the
   commit when they need to re-copy it.
-- Keep `gdcli/README.md`'s command table and `skills/gdcli/SKILL.md` in step with
+- Keep `gdcli/README.md`'s command table and `skills/godot-project-editing/SKILL.md` in step with
   `gdcli --help`.
 - **Releasing:** bump `GDCLI_VERSION` in `gdcli/version.ts` (semver; separate from
   `BRIDGE_VERSION`), commit, then tag `gdcli-v<version>` and push the tag (ask first).

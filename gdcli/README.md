@@ -20,22 +20,22 @@ renamed `gdcli` (2026-11-27).
   `version.gd` (`BRIDGE_VERSION`),
   `commands/*.gd`, and `runtime_runner.gd` (the `-s` script behind `gdcli run` / `shot`).
 - `tests/`: Deno tests, run against `../fixtures/platformer/`.
-- Its skill is `../skills/gdcli/`.
+- Its skill is `../skills/godot-project-editing/`.
 
 ## Using it in a project
 
 1. Install gdcli: the one-liner in the root README's "Install" (a standalone binary with
    the addon inside; the setup-script line there for Claude Code cloud sessions). Or, from a
    checkout, `./install.sh --from-source` links `~/.local/bin/gdcli` to this shim, which
-   runs the source with `deno`. Link the skill: `ln -s /path/to/godot-tools/skills/gdcli
-   ~/.claude/skills/gdcli`, or upload the release's `gdcli-skill.zip` in the Claude app so
+   runs the source with `deno`. Link the skill: `ln -s /path/to/godot-tools/skills/godot-project-editing
+   ~/.claude/skills/godot-project-editing`, or upload the release's `gdcli-skill.zip` in the Claude app so
    cloud sessions get it too (it installs gdcli when it's missing). gdcli runs from anywhere inside a project: it walks up to the
    nearest `project.godot`.
 
    The author's devcontainers mount the checkout and the skill instead: `devc config` in
    the project on the host, tick `godot-tools` under source folders (mounted at
-   `/workspaces/tools/godot-tools`) and `godot-tools/skills/gdcli` under skills (mounted
-   at `~/.claude/skills/gdcli`, live), rebuild, and put
+   `/workspaces/tools/godot-tools`) and `godot-tools/skills/godot-project-editing` under skills
+   (mounted at `~/.claude/skills/godot-project-editing`, live), rebuild, and put
    `/workspaces/tools/godot-tools/gdcli` on PATH.
 2. In the project, `gdcli addon install`: copies `addon/agent_bridge/` to the project's
    `addons/agent_bridge/` and adds it to `[editor_plugins]` in `project.godot` (the only

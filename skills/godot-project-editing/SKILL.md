@@ -1,6 +1,6 @@
 ---
-name: gdcli
-description: Reads and edits Godot 4 projects through Godot itself with the gdcli CLI - scene trees and node properties, tile maps, project settings (inputs, physics layers, autoloads), SpriteFrames from Aseprite, tileset collision - and runs scenes headless with scripted input, watched values and screenshots. Use in any Godot 4 project, before hand-editing a .tscn, .tres or project.godot, decoding tile_map_data, or writing a throwaway -s script to inspect or debug a scene. Keywords: Godot, .tscn, .tres, TileMapLayer, scene tree, headless, screenshot, gdcli.
+name: godot-project-editing
+description: Reads and edits Godot 4 projects through Godot itself with the gdcli CLI (installing it when missing) - scene trees and node properties, tile maps, project settings (inputs, physics layers, autoloads), SpriteFrames from Aseprite, tileset collision - and runs scenes headless with scripted input, watched values and screenshots. Use in any Godot 4 project, before hand-editing a .tscn, .tres or project.godot, decoding tile_map_data, or writing a throwaway -s script to inspect or debug a scene. Keywords: Godot, .tscn, .tres, TileMapLayer, scene tree, headless, screenshot, gdcli.
 ---
 
 # gdcli
@@ -84,7 +84,7 @@ and `ext_resource` ids, so prefer it over editing Godot's text formats by hand.
 - Each editor-backed call takes ~5 s: batch what you need into one `set` or one `run`.
 - Nodes inside an instanced scene can't be edited from the instancing scene
   (`not-editable`): edit the instanced `.tscn`.
-- `shot` and `run --shot*` need a display (`xvfb-ensure` in the devcontainers); PNGs go
+- `shot` and `run --shot*` need a display (on a headless Linux box, Xvfb: `xvfb-run gdcli ...`, or `xvfb-ensure` in the author's devcontainers); PNGs go
   to the OS temp dir, never inside the project. Look at one with the Read tool; compare
   two with `agentsprite image compare <a.png> <b.png>` (when agentsprite is on PATH).
 - `tilemap set / erase` don't fix up terrain; `tilemap paint` does, but a fully solid

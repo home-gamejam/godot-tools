@@ -26,7 +26,7 @@
 - **The one-liner pipes to `sh`**, not `bash` (the script is POSIX; checked under dash).
 - **The skill installs gdcli when it's missing** (in a cloud session without asking;
   `/usr/local/bin` as root, else `~/.local/bin`). Each release also carries
-  `gdcli-skill.zip` (`gdcli/SKILL.md`, the layout a claude.ai upload wants): skills
+  `gdcli-skill.zip` (`godot-project-editing/SKILL.md`, the layout a claude.ai upload wants): skills
   enabled on the claude.ai account load in cloud sessions (code.claude.com/docs skills
   page, read 2026-11-29), so the uploaded skill replaces a per-environment setup script.
 - The workflow also runs the compiled binary's `addon install` into a fixture copy, which
