@@ -1,5 +1,7 @@
 # Plans
 
+Next: gdcli-pixel-art step 1: write the "Sprite files" and "Tile tables" format sections in gdcli/README.md
+
 Plans for every tool in godot-tools, named `<tool>-<topic>.md`. Implement in the order
 listed; each plan names what it depends on. Tools today: `gdcli` (`gdcli/`, a Deno CLI
 driving its editor plugin `gdcli/addon/agent_bridge/`).
