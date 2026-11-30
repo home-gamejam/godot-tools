@@ -19,6 +19,10 @@
 
 **Depends on:** `gdcli-release` (the release flow). Nothing in it blocks this plan's code.
 
+**First real user, after the release:** handheld-games' `.plans/pending/mantle-tile-table.md`
+moves Mantle's TileSet to `tileset build`, which tests the `.tiles` format on a real game.
+Anything it finds missing from the format comes back here as a follow-up plan.
+
 ## Goal
 
 A new game should be able to go from no art to sprites, animations and a TileSet in
