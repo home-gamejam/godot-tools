@@ -18,6 +18,7 @@ completed plans are kept as written there: read `gdctl` as `gdcli`, `tools/gdctl
 | Order | Plan | Summary | Depends on |
 |---|---|---|---|
 | 2 | [gdcli-release](pending/gdcli-release.md) | `deno compile` binaries with the addon bundled, `gdcli --version`, a `curl \| bash` installer (`install.sh`, also `--from-source`), a tag-driven release workflow. Published on GitHub Releases of the public `home-gamejam/godot-tools` (MIT). Has a user step (create the repo). **`gdcli-v0.1.1` released 2026-11-29; skill uploaded to the Claude app; left: the user checks the install in a Claude Code cloud session** | 1 |
+| 3 | [gdcli-pixel-art](pending/gdcli-pixel-art.md) | Art from scratch without Aseprite: `.sprite` text sprites (palette, grids, frame building: patch, shift, mirror, swap; animations) for `sprite build / check`, `sprite preview` contact sheets, `.tiles` tables for `tileset build` (`--check`), and `image compare / alpha` in pure TypeScript (no agentsprite for plain PNGs). BRIDGE_VERSION 4; ends with release `gdcli-v0.2.0` | 2 (release flow only) |
 
 ## Not Ready
 
