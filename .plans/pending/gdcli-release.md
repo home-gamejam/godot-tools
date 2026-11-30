@@ -10,8 +10,8 @@
 - [x] `install.sh` at the repo root: the `curl | bash` installer, plus `--from-source` for a checkout
 - [x] `.github/workflows/release-gdcli.yml`: a `gdcli-v*` tag builds and publishes a GitHub release
 - [x] First release published (`gdcli-v0.1.0`, 2026-11-29, workflow green); the one-liner, `--version 0.1.0` and the release's own `install.sh` each install the same binary into an empty dir (~5 s here)
-- [x] `gdcli-skill.zip` in the next release (`gdcli-v0.1.1`, 2026-11-29: skill and build changes only; `gdcli-latest` moved to it, the one-liner installs 0.1.1)
-- [ ] **User:** upload it in the Claude app; in a cloud session with the default network access, the skill installs gdcli (release downloads unconfirmed by the docs; see "Cloud sessions")
+- [x] `gdcli-v0.1.1` released (2026-11-29: skill and build changes only; `gdcli-latest` moved to it, the one-liner installs 0.1.1). It carries a `gdcli-skill.zip`; later releases don't (see "Changes made")
+- [ ] **User:** upload the skill in the Claude app; in a cloud session with the default network access, the skill installs gdcli (release downloads unconfirmed by the docs; see "Cloud sessions")
 - [x] Docs: root README "Install", `gdcli/README.md` "Using it in a project", the skill's "Find it", `CLAUDE.md` (how to cut a release)
 
 ## Changes made while implementing (2026-11-29)
@@ -25,10 +25,13 @@
   `--current` builds only this machine's target (no release dir).
 - **The one-liner pipes to `sh`**, not `bash` (the script is POSIX; checked under dash).
 - **The skill installs gdcli when it's missing** (in a cloud session without asking;
-  `/usr/local/bin` as root, else `~/.local/bin`). Each release also carries
-  `gdcli-skill.zip` (`godot-project-editing/SKILL.md`, the layout a claude.ai upload wants): skills
+  `/usr/local/bin` as root, else `~/.local/bin`). Skills
   enabled on the claude.ai account load in cloud sessions (code.claude.com/docs skills
   page, read 2026-11-29), so the uploaded skill replaces a per-environment setup script.
+- **Skills aren't released with the CLI** (decided 2026-11-29, with the user): a skill
+  edit shouldn't need a version bump. 0.1.1 shipped a `gdcli-skill.zip`; that was dropped
+  after it. The skill is zipped from a checkout to upload (root README "Install").
+  Deferred: the CLI bundling its skill, with a command that installs it.
 - The workflow also runs the compiled binary's `addon install` into a fixture copy, which
   needs no Godot.
 
@@ -207,6 +210,7 @@ handheld-games' deploy workflow. Public repos have unlimited Actions minutes.
 
 ## Not in this plan
 
+- The CLI bundling its skill and a command that installs it (deferred, 2026-11-29).
 - Mac code signing and notarisation (binaries fetched with `curl` aren't quarantined, so
   they run unsigned).
 - Homebrew or other package managers.

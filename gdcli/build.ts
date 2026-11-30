@@ -7,8 +7,7 @@
 //   <target>/gdcli     the binary (a devcontainer can mount this dir)
 //   SHA256SUMS         `sha256sum -c` lines for <target>/gdcli
 //   release/           what a GitHub release publishes: gdcli-<target>.gz, SHA256SUMS over
-//                      those, install.sh, and gdcli-skill.zip (the skill, laid out for a
-//                      claude.ai upload: godot-project-editing/SKILL.md) (full builds only)
+//                      those, and install.sh (full builds only)
 // Cross-compiles from any host.
 
 const TARGETS = [
@@ -81,16 +80,6 @@ if (!current) {
   }
   await Deno.writeTextFile(`${release}/SHA256SUMS`, relSums.join("\n") + "\n");
   await Deno.copyFile(`${REPO}/install.sh`, `${release}/install.sh`);
-  const zip = await new Deno.Command("zip", {
-    args: ["-qr", `${release}/gdcli-skill.zip`, "godot-project-editing"],
-    cwd: `${REPO}/skills`,
-  }).output();
-  if (!zip.success) {
-    console.error(
-      `ERR build-failed gdcli-skill.zip (needs zip): ${new TextDecoder().decode(zip.stderr)}`,
-    );
-    Deno.exit(1);
-  }
   console.log(`release ${release}`);
 }
 console.log(`OK targets=${targets.length} dir=${DIST}`);
