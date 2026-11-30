@@ -11,7 +11,8 @@
 - [x] `.github/workflows/release-gdcli.yml`: a `gdcli-v*` tag builds and publishes a GitHub release
 - [x] First release published (`gdcli-v0.1.0`, 2026-11-29, workflow green); the one-liner, `--version 0.1.0` and the release's own `install.sh` each install the same binary into an empty dir (~5 s here)
 - [x] `gdcli-v0.1.1` released (2026-11-29: skill and build changes only; `gdcli-latest` moved to it, the one-liner installs 0.1.1). It carries a `gdcli-skill.zip`; later releases don't (see "Changes made")
-- [ ] **User:** upload the skill in the Claude app; in a cloud session with the default network access, the skill installs gdcli (release downloads unconfirmed by the docs; see "Cloud sessions")
+- [x] **User:** upload the skill in the Claude app (2026-11-29, `SKILL.md` on its own)
+- [ ] **User:** in a cloud session with the default network access, the skill installs gdcli (release downloads unconfirmed by the docs; see "Cloud sessions")
 - [x] Docs: root README "Install", `gdcli/README.md` "Using it in a project", the skill's "Find it", `CLAUDE.md` (how to cut a release)
 
 ## Changes made while implementing (2026-11-29)
