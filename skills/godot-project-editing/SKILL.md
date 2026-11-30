@@ -1,6 +1,6 @@
 ---
 name: godot-project-editing
-description: Reads and edits Godot 4 projects through Godot itself with the gdcli CLI (installing it when missing) - scene trees and node properties, tile maps, project settings (inputs, physics layers, autoloads), SpriteFrames from Aseprite, tileset collision - and runs scenes headless with scripted input, watched values and screenshots. Use in any Godot 4 project, before hand-editing a .tscn, .tres or project.godot, decoding tile_map_data, or writing a throwaway -s script to inspect or debug a scene. Keywords: Godot, .tscn, .tres, TileMapLayer, scene tree, headless, screenshot, gdcli.
+description: Reads, edits and runs Godot 4 projects through Godot itself with the gdcli CLI, installing it when missing. Use when working in a Godot 4 project: inspecting or changing scenes, node properties, tile maps or project settings (inputs, physics layers, autoloads); building SpriteFrames or tile collision from Aseprite art; running a scene headless with scripted input, watched values or screenshots; or before hand-editing a .tscn, .tres or project.godot, decoding tile_map_data, or writing a throwaway -s script to inspect a scene.
 ---
 
 # gdcli
