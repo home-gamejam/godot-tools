@@ -30,7 +30,7 @@
   page, read 2026-11-29), so the uploaded skill replaces a per-environment setup script.
 - **Skills aren't released with the CLI** (decided 2026-11-29, with the user): a skill
   edit shouldn't need a version bump. 0.1.1 shipped a `gdcli-skill.zip`; that was dropped
-  after it. The skill is zipped from a checkout to upload (root README "Install").
+  after it. Its `SKILL.md` is uploaded on its own (the app takes a single file; root README "Install").
   Deferred: the CLI bundling its skill, with a command that installs it.
 - The workflow also runs the compiled binary's `addon install` into a fixture copy, which
   needs no Godot.

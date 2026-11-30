@@ -28,7 +28,7 @@ renamed `gdcli` (2026-11-27).
    the addon inside; the setup-script line there for Claude Code cloud sessions). Or, from a
    checkout, `./install.sh --from-source` links `~/.local/bin/gdcli` to this shim, which
    runs the source with `deno`. Link the skill: `ln -s /path/to/godot-tools/skills/godot-project-editing
-   ~/.claude/skills/godot-project-editing`, or zip it and upload it in the Claude app (root README "Install") so
+   ~/.claude/skills/godot-project-editing`, or upload its `SKILL.md` in the Claude app (root README "Install") so
    cloud sessions get it too (it installs gdcli when it's missing). gdcli runs from anywhere inside a project: it walks up to the
    nearest `project.godot`.
 

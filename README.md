@@ -23,9 +23,9 @@ isn't installed: put `godot` on PATH or set `GODOT`.
   The default network access ("Limited", package managers allowed) reaches
   `raw.githubusercontent.com` and GitHub release downloads; the repo needn't be attached
   to the session.
-- **The agent skill, everywhere:** zip the skill's folder from a checkout and upload it
-  in the Claude app (Settings → Capabilities → Skills); the zip's root must be the folder:
-  `mkdir -p dist && cd skills && zip -r ../dist/godot-project-editing.zip godot-project-editing`. Skills
+- **The agent skill, everywhere:** upload `skills/godot-project-editing/SKILL.md` in the
+  Claude app (Settings → Capabilities → Skills); it's the skill's only file, so no zip is
+  needed (a skill with more files uploads as a zip whose root is its folder). Skills
   enabled on a claude.ai account load in its cloud sessions and in terminal sessions
   signed in to it, and the skill installs gdcli itself when it's missing, so a cloud
   session needs no setup script for gdcli. The uploaded copy doesn't follow the repo:
