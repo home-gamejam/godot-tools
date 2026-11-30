@@ -1,0 +1,41 @@
+# A small walker: every statement and frame op, for gdcli's tests.
+sprite 16x16
+
+palette walker.palette
+palette
+  e #1c5a9a
+  w #ffffff
+  h #ffffff80                       # half-transparent, for the hurt flash
+
+frame stand at 0,3
+  ......aaaa......
+  .....aabbfa.....
+  .....aabbbb.....
+  ......aaaa......
+  .....eaaaae.....
+  ....beaaaaeb....
+  .....aaaaaa.....
+  .....aa..aa.....
+  .....aa..aa.....
+  ....ddd..ddd....
+
+frame breathe from stand            # the body a pixel lower over the same feet
+  shift 0,0 16x11 by 0,1
+
+frame step from stand
+  patch at 4,10
+    _..._.
+    .ddd...
+    _....dd
+
+frame left from stand
+  mirror x
+
+frame hurt from stand
+  swap a=w e=h
+
+frame rest image ../assets/blue-rest.png 8,8
+
+anim idle 4fps: stand breathe
+anim walk 8fps: stand step*2 stand
+anim hit 12fps once: hurt stand

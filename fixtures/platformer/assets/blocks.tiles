@@ -1,0 +1,28 @@
+# A small table: pictures from a .sprite and a PNG, every collide form, a tall tile and an alternative.
+tileset 16x16
+texture blocks.png
+
+physics ground layer=1 mask=0
+physics hazard layer=2,3 mask=1
+data name string
+data kind int
+data slippery bool
+data friction float
+
+tile 0,0 name=block kind=1
+  image blocks.sprite block
+  collide ground
+
+tile 1,0 name=ledge kind=1 friction=0.5
+  image blocks.sprite ledge
+  collide ground rect -8,-8,8,0
+  alt 1 kind=2 slippery=true
+    collide hazard poly -8,0,8,0,0,-8
+
+tile 2,0 name="cut ledge"
+  image blocks.sprite ledge
+  collide ground alpha
+
+tile 3,0 size=1x2 sort=8 origin=0,8 name=pillar kind=1
+  image platform-tiles.png 0,0
+  collide ground alpha

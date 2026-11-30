@@ -2,22 +2,47 @@
 
 ## Checklist
 
-- [ ] The two formats specified first: "Sprite files" and "Tile tables" sections in `gdcli/README.md`, as below
-- [ ] `gdcli/png.ts` and `gdcli/image.ts`: PNG read/write and image operations, pure TypeScript, no dependencies
-- [ ] `gdcli image compare` and `gdcli image alpha`; both work outside a project
-- [ ] `tileset collision` / `terrain` and `sprite build` / `check` use `image.ts` for alpha and comparison (no agentsprite for plain PNGs)
-- [ ] `gdcli/sprite_text.ts`: the `.sprite` parser and renderer, frame building included; `file:line:col` errors
-- [ ] `sprite build` / `check` take a `.sprite` source; `--scene` / `--node` become optional (sheet only)
-- [ ] New or changed PNGs are imported before the bridge assigns them (`reimport`, both `sprite.write` and `tileset.write`)
-- [ ] `gdcli sprite preview`
-- [ ] `gdcli/tile_table.ts` and `gdcli tileset build` (with `--check`); bridge `tileset.read` / `tileset.write`
-- [ ] `BRIDGE_VERSION` 4; `gdcli addon sync` in `fixtures/platformer/`
-- [ ] Fixture files: `assets/walker.sprite`, `assets/walker.palette`, `tests/walker.tscn`, `assets/blocks.tiles`
-- [ ] Deno tests: `image_test.ts`, `sprite_text_test.ts`, `tile_table_test.ts`; `assets_test.ts` updated; all green
-- [ ] Docs: `gdcli/README.md` command table, `skills/godot-project-editing/SKILL.md` (with a compact grammar of both formats), root `README.md` tools table
+- [x] The two formats specified first: "Sprite files" and "Tile tables" sections in `gdcli/README.md`, as below
+- [x] `gdcli/png.ts` and `gdcli/image.ts`: PNG read/write and image operations, pure TypeScript, no dependencies
+- [x] `gdcli image compare` and `gdcli image alpha`; both work outside a project
+- [x] `tileset collision` / `terrain` and `sprite build` / `check` use `image.ts` for alpha and comparison (no agentsprite for plain PNGs)
+- [x] `gdcli/sprite_text.ts`: the `.sprite` parser and renderer, frame building included; `file:line:col` errors
+- [x] `sprite build` / `check` take a `.sprite` source; `--scene` / `--node` become optional (sheet only)
+- [x] New or changed PNGs are imported before the bridge assigns them (`reimport`, both `sprite.write` and `tileset.write`)
+- [x] `gdcli sprite preview`
+- [x] `gdcli/tile_table.ts` and `gdcli tileset build` (with `--check`); bridge `tileset.read` / `tileset.write`
+- [x] `BRIDGE_VERSION` 4 (the fixture carries no addon: tests install the current one)
+- [x] Fixture files: `assets/walker.sprite`, `assets/walker.palette`, `tests/walker.tscn`, `assets/blocks.tiles`, `assets/blocks.sprite`
+- [x] Deno tests: `image_test.ts`, `sprite_text_test.ts`, `tile_table_test.ts`; `assets_test.ts` updated; all green (52 tests, ~8 min, 2026-11-29)
+- [x] Docs: `gdcli/README.md` command table, `skills/godot-project-editing/SKILL.md` (with a compact grammar of both formats), root `README.md` tools table
 - [ ] **User:** release `gdcli-v0.2.0` (ask before tagging); re-upload the skill in the Claude app
 
 **Depends on:** `gdcli-release` (the release flow). Nothing in it blocks this plan's code.
+
+## Changes made while implementing (2026-11-29)
+
+- **`shift` moves only visible pixels:** transparent ones leave what's under where they
+  land, as Mantle's breathing frame needs (a body moved down a pixel over the same feet).
+  The README spec says so.
+- **Blank lines are skipped everywhere,** inside grids too, rather than ending a grid:
+  indentation alone delimits blocks, which is one rule fewer.
+- **Comments are `#` followed by a space or the line's end,** so `#2878c8` stays a colour.
+- **Alternatives carry their own `sort` and `origin`** (inherited from the tile, and
+  overridable), since Godot keeps both per alternative. `TileTable`'s `sort` / `origin`
+  moved from the tile to each `TileAlt`.
+- **`compare` counts pixels over both canvases when sizes differ.** agentsprite reported
+  `changed=0` there. The callers only read `sizeEqual` in that case.
+- **`image compare` treats fully transparent pixels as equal** whatever their RGB, since
+  PNG writers differ on that.
+- **Godot doesn't offset collision polygons by `texture_origin`,** only the picture. Checked
+  with a 1×2 tile, origin 0,8: the polygons from `collide ... alpha` sit on the art in a
+  screenshot with collision shapes shown. So `alpha` subtracts the origin from the
+  picture's pixels.
+- **`reimport` is a guarantee rather than a fix:** the plugin already waits for the
+  editor's startup scan, which imports new and changed files. A first build into a new
+  sheet worked before `reimport` was added.
+- **Extra fixture file `assets/blocks.sprite`**, for `blocks.tiles`' pictures.
+- **`run_test.ts`' shot comparison** now uses `gdcli image compare` instead of agentsprite.
 
 **First real user, after the release:** handheld-games' `.plans/pending/mantle-tile-table.md`
 moves Mantle's TileSet to `tileset build`, which tests the `.tiles` format on a real game.

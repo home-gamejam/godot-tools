@@ -103,7 +103,7 @@ Deno.test("shot: 1152x648 PNG, identical across runs (--fixed-fps is determinist
       const b = `${tmp}/b.png`;
       assertEquals((await ok(dir, "shot", "level1.tscn", "--out", b)).trim(), `OK path=${b}`);
       assertEquals(pngSize(await Deno.readFile(a)), [1152, 648]);
-      const cmp = await exec("agentsprite", ["image", "compare", a, b, "--exit-code"], dir);
+      const cmp = await gdcli(dir, "image", "compare", a, b);
       assert(cmp.code === 0 && cmp.stdout.includes("identical=true"), `shots differ:\n${cmp.stdout}${cmp.stderr}`);
       await Deno.remove(a.replace(/\/[^/]*$/, ""), { recursive: true });
 

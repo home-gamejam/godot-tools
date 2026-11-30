@@ -41,7 +41,7 @@ isn't installed: put `godot` on PATH or set `GODOT`.
 
 | Tool | What it is |
 |---|---|
-| [`gdcli`](gdcli/README.md) | CLI for reading and editing a Godot project through Godot itself (scenes, tile maps, project settings, sprites and tile data from art) and for running scenes with scripted input and screenshots. Comes with an editor plugin each project carries a copy of. |
+| [`gdcli`](gdcli/README.md) | CLI for reading and editing a Godot project through Godot itself (scenes, tile maps, project settings, sprites and tile data from art) and for running scenes with scripted input and screenshots. Art from scratch with no other tools: `.sprite` text sprites (grids, frames built from frames, animations) and `.tiles` tables become sheets, SpriteFrames and TileSets; previews and image comparison. Comes with an editor plugin each project carries a copy of. |
 
 Users so far (the author's own games): `space-platformer-2`, and `games/mantle-godot/` in
 `handheld-games`.

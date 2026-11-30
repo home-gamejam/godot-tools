@@ -1,0 +1,36 @@
+# Two tile pictures for blocks.tiles.
+sprite 16x16
+
+palette
+  g #4d5a35
+  s #85857c
+  k #14161c
+
+frame block
+  kkkkkkkkkkkkkkkk
+  kggggggggggggggk
+  kgssssssssssssgk
+  kgssssssssssssgk
+  kgssssssssssssgk
+  kgssssssssssssgk
+  kgssssssssssssgk
+  kgssssssssssssgk
+  kgssssssssssssgk
+  kgssssssssssssgk
+  kgssssssssssssgk
+  kgssssssssssssgk
+  kgssssssssssssgk
+  kgssssssssssssgk
+  kggggggggggggggk
+  kkkkkkkkkkkkkkkk
+
+frame ledge from block              # the top half only
+  patch at 0,8
+    ________________
+    ________________
+    ________________
+    ________________
+    ________________
+    ________________
+    ________________
+    ________________

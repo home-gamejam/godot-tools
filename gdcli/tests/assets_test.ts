@@ -1,11 +1,14 @@
-// gdcli-assets tests: `sprite build|check`, `tileset collision|terrain`, against a temp copy
-// of the project. Needs agentsprite (the commands under test drive it).
+// gdcli-assets tests: `sprite build|check` from Aseprite files, `tileset collision|terrain`,
+// against a temp copy of the project. The sprite tests need agentsprite (it reads
+// .aseprite files); the tileset tests don't (PNGs are read by png.ts).
 //
 //   deno test -A gdcli/tests/assets_test.ts
 
 import * as asp from "../agentsprite.ts";
 import { animationsFromTags, tagFrames } from "../commands/sprite.ts";
 import { quadrants, rectangles, tileRange } from "../commands/tileset.ts";
+import { type AlphaGrid, alphaGrid } from "../image.ts";
+import { readPng } from "../png.ts";
 import { assert, assertEquals, exec, gdcli, must, ok, SHIM, withCopy } from "./helpers.ts";
 
 const SPRITE = ["assets/blue.aseprite", "--sheet", "assets/blue.png", "--scene", "player/player.tscn", "--node", "AnimatedSprite2D"];
@@ -14,7 +17,7 @@ async function clean(dir: string, why: string): Promise<void> {
   assertEquals((await must("git", ["status", "--porcelain"], dir)).trim(), "", why);
 }
 
-const grid = (rows: string[]): asp.AlphaGrid => ({ w: rows[0].length, h: rows.length, rows });
+const grid = (rows: string[]): AlphaGrid => ({ w: rows[0].length, h: rows.length, rows });
 
 /** Even-odd point-in-polygon on flat [x0, y0, x1, y1, ...] points. */
 function inside(px: number, py: number, flat: number[]): boolean {
@@ -124,7 +127,7 @@ Deno.test("tileset: collision equals the alpha of every tile; terrain bits; refu
     const r = JSON.parse(await ok(dir, "tileset", "collision", "resources/tiles.tres", "--json")) as {
       tiles: { coords: [number, number]; polygons: number[][] }[];
     };
-    const whole = await asp.withDocument(`${dir}/assets/platform-tiles.png`, () => asp.alphaGrid());
+    const whole = alphaGrid(await readPng(`${dir}/assets/platform-tiles.png`));
     assert(r.tiles.length > 0, "no tiles");
     for (const t of r.tiles) {
       const [x, y] = t.coords;

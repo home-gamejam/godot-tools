@@ -1,4 +1,5 @@
-// The only gdcli module that runs `agentsprite` (the user's Aseprite-driving image CLI).
+// The only gdcli module that runs `agentsprite` (the user's Aseprite-driving image CLI), used
+// only for `.aseprite` sources: plain PNGs are read by png.ts / image.ts.
 //
 // agentsprite talks to a daemon with ONE active document, so every call here runs
 // sequentially. `withDocument` opens a file, runs the body, closes it again (only if this
@@ -17,17 +18,6 @@ export const AGENTSPRITE = Deno.env.get("AGENTSPRITE") ?? "agentsprite";
 export type Tag = { name: string; from: number; to: number; direction: string; repeats: number };
 /** One Aseprite frame's duration; `frame` is 1-based. */
 export type FrameTiming = { frame: number; durationMs: number };
-/** Coverage grid: one string per row, one char per pixel: "#" alpha 255, "+" partial, "." alpha 0. */
-export type AlphaGrid = { w: number; h: number; rows: string[] };
-
-export interface CompareResult {
-  identical: boolean;
-  sizeEqual: boolean;
-  a: { w: number; h: number };
-  b: { w: number; h: number };
-  changed: number;
-  bbox: { x: number; y: number; w: number; h: number } | null;
-}
 
 /** Thrown when the binary cannot be started (`sprite check` turns this into SKIP). */
 export class AgentspriteMissing extends CommandError {
@@ -136,37 +126,4 @@ export async function canvasSize(): Promise<{ w: number; h: number }> {
 /** Exports every frame of the active document as a horizontal strip to `out` (absolute). */
 export async function exportHorizontalSheet(out: string): Promise<void> {
   await call("export", out, "--sheet", "horizontal");
-}
-
-/** Alpha coverage of the active document (composited), optionally cropped to a region. */
-export async function alphaGrid(region?: { x: number; y: number; w: number; h: number }): Promise<AlphaGrid> {
-  const args = ["image", "get", "--composite", "--format", "alpha"];
-  if (region) args.push("--region", `${region.x},${region.y},${region.w},${region.h}`);
-  const lines = await call(...args);
-  const head = pairs(lines[0]);
-  const w = Number(head.w), h = Number(head.h);
-  const rows = lines.slice(1, 1 + h).map((l) => l.trim().split(/\s+/).join(""));
-  if (rows.length !== h || rows.some((r) => r.length !== w)) {
-    throw new CommandError("agentsprite-failed", `agentsprite image get: malformed alpha grid (${w}x${h})`);
-  }
-  return { w, h, rows };
-}
-
-/** Pixel-compares two PNG files (absolute paths). */
-export async function compare(a: string, b: string): Promise<CompareResult> {
-  const r = json<{
-    identical: boolean;
-    size_equal: boolean;
-    a: { w: number; h: number };
-    b: { w: number; h: number };
-    pixels: { changed: number; bbox: CompareResult["bbox"] } | null;
-  }>(await call("image", "compare", a, b, "--json"));
-  return {
-    identical: r.identical,
-    sizeEqual: r.size_equal,
-    a: r.a,
-    b: r.b,
-    changed: r.pixels?.changed ?? 0,
-    bbox: r.pixels?.bbox ?? null,
-  };
 }

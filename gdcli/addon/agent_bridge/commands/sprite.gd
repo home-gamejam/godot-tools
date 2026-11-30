@@ -2,10 +2,11 @@
 extends RefCounted
 ## `sprite.*` commands: read and write a node's SpriteFrames (used by `gdcli sprite`).
 ##
-## The CLI computes the animations from the Aseprite tags; this side only reads the
+## The CLI computes the animations (from a .sprite file or Aseprite tags); this side only reads the
 ## current SpriteFrames and writes the given animations. Animations not named in a write
 ## are left untouched (hand-made ones such as `jump`). Frame indices here are Godot's
-## (0-based); the CLI already converted from Aseprite's 1-based numbers.
+## (0-based); the CLI already converted from Aseprite's 1-based numbers. `reimport` (res
+## paths) are imported first, so a new or changed sheet loads as it is now.
 
 const Common := preload("res://addons/agent_bridge/commands/common.gd")
 const Scene := preload("res://addons/agent_bridge/commands/scene.gd")
@@ -56,6 +57,8 @@ static func _describe(frames: SpriteFrames, anim: StringName) -> Dictionary:
 			var r: Rect2 = tex.region
 			entry["atlas"] = tex.atlas.resource_path if tex.atlas else ""
 			entry["region"] = [r.position.x, r.position.y, r.size.x, r.size.y]
+		elif tex != null and not tex.resource_path.is_empty():
+			entry["path"] = tex.resource_path
 		out.append(entry)
 	return {
 		"name": String(anim),
@@ -88,6 +91,7 @@ static func _write(scene: PackedScene, root: Node, args: Dictionary) -> Dictiona
 		return found
 	var frames: SpriteFrames = found
 	var sheet_path := Common.res_path(str(args.get("sheet", "")))
+	Common.reimport(args.get("reimport", []))
 	if not ResourceLoader.exists(sheet_path):
 		return Common.err("unknown-resource", "no texture at %s (is it imported?)" % sheet_path)
 	var sheet := load(sheet_path) as Texture2D

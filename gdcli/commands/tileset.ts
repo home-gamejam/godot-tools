@@ -1,13 +1,16 @@
 // `tileset collision|terrain` — tile collision polygons and corner terrain bits derived
-// from the atlas texture's alpha.
+// from the atlas texture's alpha; `tileset build` — an atlas source from a `.tiles` table
+// (tile_table.ts).
 //
 // The editor bridge (addon/agent_bridge/commands/tileset.gd) reports the atlas layout and
-// writes the results; agentsprite reads the texture's alpha; the geometry is computed here.
+// writes the results; png.ts / image.ts read the texture's alpha; the geometry is computed here.
 
-import * as asp from "../agentsprite.ts";
 import { callBridge, resPath } from "../bridge.ts";
 import type { Command, Invocation } from "../cli.ts";
+import { type AlphaGrid, alphaGrid, compare } from "../image.ts";
 import { CommandError, printJson, printOk, UsageError } from "../output.ts";
+import { readPng, writePng } from "../png.ts";
+import { parseTiles, tableDiff, type TileTable } from "../tile_table.ts";
 
 type Region = [number, number, number, number];
 
@@ -38,7 +41,7 @@ const solid = (c: string) => c === "#";
  * Rectangles covering exactly the opaque ("#") pixels: maximal row runs, with runs of the
  * same span in consecutive rows merged into one rectangle.
  */
-export function rectangles(grid: asp.AlphaGrid): Rect[] {
+export function rectangles(grid: AlphaGrid): Rect[] {
   const rects: Rect[] = [];
   let open = new Map<string, Rect>();
   for (let y = 0; y < grid.h; y++) {
@@ -76,7 +79,7 @@ export function polygon(r: Rect, w: number, h: number): number[] {
 }
 
 /** Whether each quadrant (TL, TR, BL, BR) is mostly (more than half) opaque. */
-export function quadrants(grid: asp.AlphaGrid): [boolean, boolean, boolean, boolean] {
+export function quadrants(grid: AlphaGrid): [boolean, boolean, boolean, boolean] {
   const hw = Math.floor(grid.w / 2), hh = Math.floor(grid.h / 2);
   const quad = (qx: number, qy: number) => {
     const x0 = qx * hw, y0 = qy * hh, x1 = qx ? grid.w : hw, y1 = qy ? grid.h : hh;
@@ -88,7 +91,7 @@ export function quadrants(grid: asp.AlphaGrid): [boolean, boolean, boolean, bool
 }
 
 /** Crops a tile's grid out of the whole texture's grid (pixels outside count as empty). */
-export function crop(grid: asp.AlphaGrid, [x, y, w, h]: Region): asp.AlphaGrid {
+export function crop(grid: AlphaGrid, [x, y, w, h]: Region): AlphaGrid {
   const rows: string[] = [];
   for (let j = 0; j < h; j++) {
     const src = grid.rows[y + j] ?? "";
@@ -116,7 +119,7 @@ function intFlag(inv: Invocation, name: string, fallback: number): number {
 }
 
 /** Reads the atlas layout and each tile's alpha grid. */
-async function readAtlas(inv: Invocation): Promise<{ tileset: string; info: AtlasInfo; grids: asp.AlphaGrid[] }> {
+async function readAtlas(inv: Invocation): Promise<{ tileset: string; info: AtlasInfo; grids: AlphaGrid[] }> {
   const tileset = resPath(inv.positionals[0]);
   const info = (await callBridge(inv.project, "tileset.info", {
     tileset,
@@ -126,7 +129,7 @@ async function readAtlas(inv: Invocation): Promise<{ tileset: string; info: Atla
     throw new CommandError("no-texture", `atlas source ${info.source} has no texture file`);
   }
   const png = `${inv.project}/${info.texture.slice("res://".length)}`;
-  const whole = await asp.withDocument(png, () => asp.alphaGrid());
+  const whole = alphaGrid(await readPng(png));
   return { tileset, info, grids: info.tiles.map((t) => crop(whole, t.region)) };
 }
 
@@ -138,7 +141,7 @@ export const tilesetCommands: Command[] = [
   {
     path: ["tileset", "collision"],
     usage: "tileset collision <tileset.tres> [--source <id>] [--layer <n>]",
-    summary: "replace tile collision polygons with rectangles covering the opaque pixels (needs agentsprite)",
+    summary: "replace tile collision polygons with rectangles covering the opaque pixels",
     positionals: { min: 1, max: 1 },
     flags: { ...FLAGS, layer: "string" },
     async run(inv) {
@@ -163,7 +166,7 @@ export const tilesetCommands: Command[] = [
   {
     path: ["tileset", "terrain"],
     usage: "tileset terrain <tileset.tres> [--source <id>] [--terrain-set <n>] [--terrain <n>] [--tiles <x0>:<y0>-<x1>:<y1>]",
-    summary: "set corner terrain peering bits from which 8x8 quadrants are mostly opaque (match corners only; needs agentsprite)",
+    summary: "set corner terrain peering bits from which 8x8 quadrants are mostly opaque (match corners only)",
     positionals: { min: 1, max: 1 },
     flags: { ...FLAGS, "terrain-set": "string", terrain: "string", tiles: "string" },
     async run(inv) {
@@ -189,6 +192,78 @@ export const tilesetCommands: Command[] = [
       })) as { tiles: { coords: [number, number]; corners: boolean[]; terrain: number }[] };
       if (inv.json) return printJson(r), 0;
       printOk(inv, { tiles: r.tiles.length }, r.tiles.map((t) => `tile ${name(t)} corners=${t.corners.map((c) => (c ? 1 : 0)).join("")}`));
+      return 0;
+    },
+  },
+  {
+    path: ["tileset", "build"],
+    usage: "tileset build <table.tiles> --tileset <tileset.tres> [--source <id>] [--check]",
+    summary: "make an atlas source exactly the table's tiles (others removed), composing the texture from the tiles' images; --check writes nothing and reports drift (exit 1)",
+    positionals: { min: 1, max: 1 },
+    flags: { tileset: "string", source: "string", check: "bool" },
+    async run(inv) {
+      const usage = inv.command.usage;
+      const ts = inv.flags.tileset as string | undefined;
+      if (!ts) throw new UsageError("--tileset is required", usage);
+      const tileset = resPath(ts);
+      const file = inv.positionals[0];
+      const tablePath = file.startsWith("/") ? file : `${inv.project}/${resPath(file).slice("res://".length)}`;
+      const { table, texture } = await parseTiles(tablePath, inv.project);
+      const source = intFlag(inv, "source", -1);
+      const texAbs = `${inv.project}/${table.texture.slice("res://".length)}`;
+      let texChange: ReturnType<typeof compare> | null = null;
+      let texMissing = false;
+      if (texture) {
+        try {
+          const c = compare(texture, await readPng(texAbs));
+          if (!c.identical) texChange = c;
+        } catch (e) {
+          if (!(e instanceof CommandError && e.code === "unknown-file")) throw e;
+          texMissing = true;
+        }
+      }
+      const textureChanged = texMissing || texChange !== null;
+
+      if (inv.flags.check) {
+        const diffs: string[] = [];
+        if (texMissing) diffs.push(`texture ${table.texture} missing`);
+        else if (texChange) {
+          const b = texChange.bbox;
+          diffs.push(texChange.sizeEqual
+            ? `texture changed=${texChange.changed}${b ? ` bbox=${b.x},${b.y},${b.w},${b.h}` : ""}`
+            : `texture size=${texChange.b.w}x${texChange.b.h} expected=${texChange.a.w}x${texChange.a.h}`);
+        }
+        let have: (TileTable & { source: number }) | null = null;
+        try {
+          have = (await callBridge(inv.project, "tileset.read", { tileset, source })) as TileTable & { source: number };
+        } catch (e) {
+          if (!(e instanceof CommandError && e.code === "unknown-resource")) throw e;
+          diffs.push(`tileset ${tileset} missing`);
+        }
+        if (have) diffs.push(...tableDiff(table, have));
+        const drift = diffs.length > 0;
+        if (inv.json) return printJson({ drift, differences: diffs, expected: table, ...(have ? { actual: have } : {}) }), drift ? 1 : 0;
+        printOk(inv, { drift }, diffs);
+        return drift ? 1 : 0;
+      }
+
+      if (texture && textureChanged) await writePng(texAbs, texture);
+      const r = (await callBridge(inv.project, "tileset.write", {
+        tileset,
+        source,
+        table,
+        reimport: textureChanged ? [table.texture] : [],
+      })) as { source: number; created: boolean; tiles: number; alternatives: number; removed: [number, number][] };
+      if (inv.json) return printJson({ ...r, tileset, texture: table.texture, texture_changed: textureChanged }), 0;
+      printOk(inv, {
+        tileset,
+        source: r.source,
+        tiles: r.tiles,
+        alternatives: r.alternatives,
+        removed: r.removed.length,
+        texture_changed: textureChanged,
+        created: r.created,
+      }, r.removed.map(([x, y]) => `removed ${x}:${y}`));
       return 0;
     },
   },

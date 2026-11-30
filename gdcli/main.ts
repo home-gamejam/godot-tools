@@ -1,10 +1,12 @@
 // gdcli entry point: parse args, dispatch, print, exit.
-// Godot does all parsing and saving; this CLI only sends requests and formats answers.
+// Godot does all parsing and saving of Godot's formats; this CLI sends requests and formats
+// answers (it reads PNGs and its own text formats itself: png.ts, sprite_text.ts, tile_table.ts).
 
 import { BRIDGE_VERSION, findProject } from "./bridge.ts";
 import { type Command, groupOf, parse, usageAll, usageGroup } from "./cli.ts";
 import { addonCommands } from "./commands/addon.ts";
 import { checkCommands } from "./commands/check.ts";
+import { imageCommands } from "./commands/image.ts";
 import { projectCommands } from "./commands/project.ts";
 import { runCommands } from "./commands/run.ts";
 import { sceneCommands } from "./commands/scene.ts";
@@ -22,6 +24,7 @@ export const COMMANDS: Command[] = [
   ...spriteCommands,
   ...tilesetCommands,
   ...tilemapCommands,
+  ...imageCommands,
   ...addonCommands,
 ];
 
@@ -46,7 +49,7 @@ export async function main(argv: string[]): Promise<number> {
       console.log(`usage: gdcli ${p.command.usage}\n  ${p.command.summary}`);
       return 0;
     }
-    const project = findProject();
+    const project = p.command.projectOptional ? optionalProject() : findProject();
     return await p.command.run({ ...p, project });
   } catch (e) {
     if (e instanceof UsageError) {
@@ -61,6 +64,16 @@ export async function main(argv: string[]): Promise<number> {
     }
     console.error(`ERR internal ${(e as Error).stack ?? e}`);
     return EXIT_ERROR;
+  }
+}
+
+/** The project above the cwd, or "" when there is none. */
+function optionalProject(): string {
+  try {
+    return findProject();
+  } catch (e) {
+    if (e instanceof CommandError && e.code === "no-project") return "";
+    throw e;
   }
 }
 

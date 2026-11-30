@@ -2,8 +2,10 @@
 
 A CLI agents use instead of hand-editing Godot's text formats or writing throwaway
 scripts: scene trees and properties, tile maps, project settings, sprites and tile data
-from art, and scripted runs with screenshots. Godot does all the parsing and saving; the
-CLI only sends requests and formats answers.
+from art (text sprites and tile tables included, so a game can start with no art tools),
+image comparison, and scripted runs with screenshots. Godot does all the parsing and
+saving of Godot's formats; the CLI sends requests and formats answers. It reads PNGs and
+its own text formats itself.
 
 Built in space-platformer-2 as `gdctl` (2026-10), moved to godot-tools (2026-11-26),
 renamed `gdcli` (2026-11-27).
@@ -12,8 +14,10 @@ renamed `gdcli` (2026-11-27).
 
 - The CLI (Deno): `gdcli` is the shim; `main.ts`, `cli.ts` (command registry, argument
   parsing), `bridge.ts` (the editor transport, project lookup), `output.ts` (output
-  conventions), `commands/*.ts` (one file per group), `agentsprite.ts` (the only module
-  that runs `agentsprite`).
+  conventions), `commands/*.ts` (one file per group), `png.ts` / `image.ts` (PNG read and
+  write, comparison, alpha grids; no dependencies), `textfmt.ts` (the text formats'
+  shared lexer), `sprite_text.ts` (`.sprite` files), `tile_table.ts` (`.tiles` tables),
+  `agentsprite.ts` (the only module that runs `agentsprite`, for `.aseprite` sources).
 - `addon/agent_bridge/`: the editor plugin. Each project carries a copy at
   `addons/agent_bridge/` (Godot loads plugins only from the project's own `addons/`).
   `plugin.gd` (inert unless `GDCLI_REQUEST` is set), `dispatcher.gd` (routing),
@@ -53,8 +57,9 @@ addon sync`. Bump both when a request or response shape changes or the addon cha
 way projects must pick up.
 
 Needs `godot` (4.7; `GODOT` overrides the binary) on PATH, and `deno` when run from source; `run --shot*` and
-`shot` need a display (`xvfb-ensure` in the devcontainers); `sprite` and `tileset` need
-`agentsprite` (`AGENTSPRITE` overrides it).
+`shot` need a display (`xvfb-ensure` in the devcontainers). Only `.aseprite` / `.ase`
+sources need `agentsprite` (`AGENTSPRITE` overrides it); everything else about art,
+images and tiles works without it.
 
 ## Commands
 
@@ -75,10 +80,14 @@ Needs `godot` (4.7; `GODOT` overrides the binary) on PATH, and `deno` when run f
 | `run <scene> [--frames N] [--input <spec>] [--watch <a,b,…>] [--every K] [--eval <frame>:<expr>]... [--stop-when <expr>] [--shot <f1,f2,…> \| --shot-every K] [--debug-collisions] [--out <dir>] [--solid <layer node>[@x,y,w,h] [--mask <layers>]]` | run a scene (never saves): table of watched values, eval results, saved frames; `--solid`: what collides after the last frame, as `tilemap solid`'s grid (below) |
 | `shot <scene> [--frame N] [--input <spec>] [--debug-collisions] [--out <path.png>]` | render one frame (default 30) to a PNG; `OK path=<png>` |
 | `test [<suite>...]` | run the project's test suites (`gdcli.json`, below; without one, `res://tests/run_tests.gd` as `default`), every one or those named, in order: per suite `suite <name> ok\|FAIL [crashed\|timed-out] [passed=<n> failed=<n>]`, its `ok`/`FAIL` lines and failures (or the output's last 20 lines); `OK suites=<n> passed=<n> failed=0`, else `ERR test-failures suites=<n> failed=<n>` |
-| `sprite build <src.aseprite> --sheet <png> --scene <scene> --node <node>` | export the horizontal sheet (replaced only if pixels differ) and write one `SpriteFrames` animation per Aseprite tag (lowercased); other animations are kept. Needs agentsprite |
-| `sprite check <src.aseprite> --sheet <png> --scene <scene> --node <node>` | drift check of sheet pixels + tag animations; `OK drift=false`, or `drift=true` + one line per difference and exit 1; `SKIP` without agentsprite |
-| `tileset collision <tileset.tres> [--source <id>] [--layer <n>]` | replace every tile's collision with rectangles covering exactly its opaque (alpha 255) pixels. Needs agentsprite |
-| `tileset terrain <tileset.tres> [--source <id>] [--terrain-set <n>] [--terrain <n>] [--tiles <x0>:<y0>-<x1>:<y1>]` | match-corners peering bits from which 8×8 quadrants are mostly opaque; `--tiles` limits it to one atlas block. Needs agentsprite |
+| `sprite build <source> --sheet <png> [--scene <scene> --node <node>]` | `<source>` is a `.sprite` file (below) or an `.aseprite` / `.ase` file (needs agentsprite). Writes the horizontal sheet (replaced only if pixels differ); with `--scene` / `--node` (together), one `SpriteFrames` animation per `anim` (`.sprite`) or tag (Aseprite, lowercased), and other animations are kept. `OK sheet= animations= sheet_changed=` and `anim` / `kept` lines; sheet only: `OK sheet= frames= sheet_changed=` |
+| `sprite check <source> --sheet <png> [--scene <scene> --node <node>]` | drift check of the sheet's pixels (and the animations, with `--scene`); `OK drift=false`, or `drift=true` + one line per difference and exit 1; an Aseprite source prints `SKIP` without agentsprite |
+| `sprite preview (<source> \| --scene <scene> --node <node>) [--scale <n>] [--changes] [--out <png>]` | a contact sheet PNG to look at: a row per animation (frames left to right, `--scale` default 4, on a checker), then, for a source, every frame; `--changes` adds under each animation what each frame changes from the one before (magenta); from `--scene`, the SpriteFrames as the game has it. Written to the OS temp dir unless `--out`; `OK out= scale= rows=`, then `row <i> anim <name> frames= fps= loop= durations=`, `row <i> changes <name>`, `row <i> frames <n>` |
+| `tileset collision <tileset.tres> [--source <id>] [--layer <n>]` | replace every tile's collision with rectangles covering exactly its opaque (alpha 255) pixels |
+| `tileset terrain <tileset.tres> [--source <id>] [--terrain-set <n>] [--terrain <n>] [--tiles <x0>:<y0>-<x1>:<y1>]` | match-corners peering bits from which 8×8 quadrants are mostly opaque; `--tiles` limits it to one atlas block |
+| `tileset build <table.tiles> --tileset <tileset.tres> [--source <id>] [--check]` | make one atlas source exactly a `.tiles` table (below), creating the TileSet when missing; the texture is composed from the tiles' images (replaced only if pixels differ). `OK tileset= source= tiles= alternatives= removed= texture_changed= created=`, then `removed <x>:<y>` per tile it dropped. `--check` writes nothing: `OK drift=false`, or `drift=true` + one line per difference (`tile 3:1 missing`, `tile 3:1 alt 0 data kind=0 expected=1`, `texture changed=...`) and exit 1 |
+| `image compare <a.png> <b.png> [--out <diff.png>]` | pixel comparison (fully transparent pixels are equal whatever their RGB): `OK identical= size_equal= a=<w>x<h> b=<w>x<h> changed=<n>[ bbox=x,y,w,h]`; exit 1 when they differ; `--out` writes `a` dimmed with the differences magenta. Needs no project |
+| `image alpha <png> [--rect x,y,w,h]` | `OK w= h=` then a row per line: `#` alpha 255, `+` partial, `.` transparent. Needs no project |
 | `tilemap info <scene>:<node>` | `OK cells=<n> rect=<x,y,w,h> tile_size=<w>x<h> tileset=<res path>` |
 | `tilemap dump <scene>:<node> [--rect x,y,w,h] [--format ascii\|cells]` | placed tiles: `origin <x>,<y> size=<w>x<h>` header, a character grid (`.` empty) and a legend `<char> = <source>:<ax>,<ay>[:<alt>]`; or `cell <x>,<y> source= atlas= alt=` lines |
 | `tilemap solid <scene>:<node> [--rect x,y,w,h]` | what the TileSet's collision covers: `#` full, `+` partial, `.` none (not collision a scene builds at run time: for that, `run <scene> --solid <node>`) |
@@ -113,7 +122,7 @@ Needs `godot` (4.7; `GODOT` overrides the binary) on PATH, and `deno` when run f
   `--stop-when "Player.health < 5"`. Headless by default (~1 s); any `--shot*` switches
   to rendered mode on the display. Screenshots go to the OS temp dir, never inside the
   project (Godot would import them). Look at one with an image viewer (an agent: its
-  file-reading tool); compare two with `agentsprite image compare <a.png> <b.png>`.
+  file-reading tool); compare two with `gdcli image compare <a.png> <b.png>`.
 - **`run --solid <node>[@x,y,w,h] [--mask <layers>]`**: the physics space after the last
   frame (`--frames 1`: right after `_ready`), over the cells of the `TileMapLayer`
   `<node>` (relative to the scene root): the rect in its cells, default its used rect
@@ -141,6 +150,156 @@ Needs `godot` (4.7; `GODOT` overrides the binary) on PATH, and `deno` when run f
   painted together: a painted area's outer edge is half-cell corner pieces, so a fully
   solid `w×h` block needs a `(w+2)×(h+2)` paint, and painted cells don't merge with
   existing edge tiles. Check the result with `tilemap solid`.
+
+## Text formats: the rules both share
+
+`.sprite`, `.palette` and `.tiles` files are line-based text, written by people and agents
+and committed. gdcli reads them; Godot never does (it ignores files it doesn't import).
+
+- **Statements** start at column 0. A statement can open a **block**: the lines after it
+  indented deeper. The block's first line sets its indentation, and each of its lines must
+  have exactly that indentation, unless it's in a block of its own, nested deeper still.
+  Tabs anywhere are an error.
+- **Comments:** `#` followed by a space or the line's end, either at the start of a line
+  (after any indentation) or after whitespace. `#2878c8` (a `#` then a non-space) is a
+  value, not a comment.
+- **Blank lines and comment lines** are skipped everywhere, inside blocks too.
+- **Tokens** are separated by spaces. Points are `X,Y`, sizes `WxH`, rects `x0,y0,x1,y1`,
+  with no spaces inside them. Numbers may be negative.
+- **Paths** in a file (an `image`, a `palette`, a `texture`) are relative to that file's
+  folder, or `res://…`.
+- **Errors** stop at the first problem: `ERR bad-sprite <file>:<line>:<col>: <message>`
+  (or `bad-tiles`), exit 1, for syntax and meaning alike. For example:
+  `walker.sprite:14:19: row is 17 wide, at most 16 fit`. Lines and columns are 1-based.
+
+## Sprite files (`.sprite`)
+
+A palette, frames as character grids, frames built from other frames, and animations.
+`sprite build` renders one into a sheet PNG and SpriteFrames.
+
+```
+sprite 16x16                        # required, first: the frame size
+
+palette walker.palette              # entries from a .palette file
+palette                             # entries here add to it or override it (the last one wins)
+  a #2878c8
+  b #f0c8a0
+  f #14142080                       # #rrggbb or #rrggbbaa
+
+frame stand at 0,3                  # a base frame: the grid drawn at pixel X,Y (default 0,0)
+  ......aaaa......
+  .....aabbfa.....
+  ....beaccaeb....
+
+frame breathe from stand            # built from another frame: one op a line, in order
+  shift 0,0 16x12 by 0,1
+
+frame step from stand
+  patch at 5,10
+    dd..
+    _.dd
+
+frame left from right
+  mirror x
+
+frame hurt from stand
+  swap a=f b=f
+
+frame drawn image hand/blue.png 32,0
+
+anim idle 4fps: stand breathe
+anim step 8fps once: stand step*2
+```
+
+- **`sprite WxH`** must be the file's first statement.
+- **`palette [<file>]`**, with an optional block of `<char> <colour>` lines. There may be
+  several, and later entries override earlier ones. A `.palette` file holds only those
+  lines, at column 0. A palette character is printable ASCII except space, `.`, `_` and
+  `#`. A colour is `#rrggbb` or `#rrggbbaa`.
+- **Base frames:**
+  - `frame <name> [at X,Y]` with a grid block: rows top-down from `X,Y`, one character a
+    pixel. `.` and `_` are transparent. Every other character must be in the palette. A
+    short row, or rows missing at the bottom, are transparent. A pixel that lands outside
+    the frame is an error.
+  - `frame <name> image <png> X,Y` (no block): the frame-size rectangle of a PNG at
+    `X,Y`, which must fit inside the PNG.
+- **Built frames:** `frame <name> from <other>` with an optional block of ops, applied in
+  order to a copy of `<other>`. The other frame may be defined anywhere in the file.
+  Cycles are an error.
+  - `shift X,Y WxH by DX,DY`: the rectangle's pixels move by `DX,DY`. Where they were
+    becomes transparent. Where they land, the moved pixels replace what's there, except
+    transparent ones, which leave it (a body shifted down a pixel over the same feet).
+    The rectangle must lie inside the frame. Pixels moved outside it are dropped.
+  - `patch [at X,Y]` with a grid block: drawn over the frame. `.` leaves a pixel as it is,
+    `_` clears it, and any other character paints its colour.
+  - `mirror x|y`: the whole frame, `x` left to right, `y` top to bottom.
+  - `swap a=b [c=d ...]`: every pixel of palette colour `a` becomes `b`'s colour, all
+    pairs at once. It works on any frame, `image` frames too, by exact colour.
+- **`anim <name> <fps>fps [once]: <frame>[*N] ...`** makes a SpriteFrames animation named
+  `<name>` at speed `<fps>`. It loops unless it says `once`. `*N` is a frame's relative
+  duration (default 1, any positive number).
+- **Names** of frames and animations are `[a-z0-9_-]+`, each unique in its kind.
+- **The sheet** holds every frame once, left to right in file order, in one row
+  (`frames × W` by `H`). Frame `i` is the region `i*W, 0, W, H`.
+
+## Tile tables (`.tiles`)
+
+Every tile of one TileSet atlas source: its atlas place, custom data, collision, y-sort,
+alternatives and, optionally, its picture. `tileset build` writes it into a TileSet through
+Godot.
+
+```
+tileset 16x16                       # required, first: the tile size
+texture res://assets/tiles.png      # the atlas PNG: build composes it when a tile has an image, else reads it
+physics wall layer=1 mask=0         # TileSet physics layers in order (index 0, 1, ...)
+physics vent layer=2
+data name string                    # custom data layers in order: string | int | float | bool
+data kind int
+
+tile 0,0 name=ash-0
+  image ground.sprite ash-0         # its picture: a frame of a .sprite file
+tile 4,0 name=grate kind=1
+  image grate.png 0,0               # or the tile-size rectangle of a PNG at X,Y
+  collide wall                      # the whole cell
+tile 3,1 size=1x2 sort=8 origin=0,8 name=tree-0 kind=1
+  collide wall rect -4,-1,4,8
+  collide wall poly -3,0,3,0,0,8
+  collide vent alpha
+  alt 1 kind=2
+    collide vent
+```
+
+- **`tileset WxH`** must be the first statement. **`texture <png>`** is required. It must
+  be inside the project, since the TileSet refers to it as `res://…`.
+- **`physics <name> layer=<n>[,<n>...] [mask=<n>[,<n>...]]`**: layer numbers 1–32, or `0`
+  for none. `mask` defaults to 0. The name is the table's own label, used by `collide`.
+- **`data <name> <type>`**: the custom data layers, in order. The names `size`, `sort` and
+  `origin` are reserved.
+- **`tile X,Y [key=value ...]`**: the tile at atlas cell `X,Y`.
+  - Its properties are `size=WxH` (cells, default `1x1`), `sort=<int>` (y-sort origin) and
+    `origin=X,Y` (texture origin: positive moves the picture up and left).
+  - Every other key is a data layer. Strings are bare tokens or `"quoted"` (JSON
+    escapes), ints and floats are numbers, and bools are `true` / `false`. Data a tile
+    doesn't give takes its type's default.
+  - Two tiles may not share or overlap cells.
+- **A tile's block** can hold:
+  - `image <file.sprite> <frame>`, or `image <file.png> X,Y`: the picture, exactly
+    `size × tile size`. When any tile has an image, build composes the texture from them.
+    It's as large as the furthest tile, with unlisted cells transparent, and the file is
+    replaced only when its pixels differ. When no tile has one, the texture must exist.
+  - `collide <layer>`: the whole cell. `collide <layer> rect x0,y0,x1,y1`, or `collide
+    <layer> poly x,y,x,y,x,y[,...]` (3 points or more). `collide <layer> alpha`: rectangles
+    covering exactly the picture's alpha-255 pixels (`tileset collision`'s rule).
+    Coordinates are pixels from the centre of the tile's map cell, y down. A taller
+    picture with an `origin` is placed as Godot draws it.
+  - `alt N [key=value ...]` (N ≥ 1) with a block of `collide` lines: an alternative of the
+    same picture. It inherits the tile's data, `sort` and `origin` (any of which it may
+    override), but not its collision.
+- **What `tileset build` owns:** the atlas source's tiles, which become exactly the
+  table's, its texture and region size (margins and separation 0), the TileSet's
+  `tile_size`, and its physics and custom data layers. Terrain sets, navigation,
+  occlusion, other sources and every other setting are left alone. Removing or reordering
+  a physics layer shifts the indices other sources use.
 
 ## `gdcli.json`
 

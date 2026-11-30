@@ -20,6 +20,8 @@ export interface Command {
   summary: string;
   positionals: { min: number; max: number };
   flags?: Record<string, FlagKind>;
+  /** True when the command also runs with no project.godot above the cwd (`project` is then ""). */
+  projectOptional?: boolean;
   run(inv: Invocation): Promise<number>;
 }
 

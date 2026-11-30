@@ -89,3 +89,19 @@ static func coerce(info: Dictionary, value: Variant, prop: String, node: Node = 
 	if want == TYPE_STRING and have == TYPE_STRING_NAME:
 		return [true, String(value)]
 	return [false, err("bad-value", "%s expects %s, got %s" % [prop, type_string(want), type_string(have)])]
+
+
+## Makes the editor import each res path (new or changed files) now, so a load right after
+## sees the current file. Paths that don't exist are skipped; the load reports them.
+static func reimport(paths: Variant) -> void:
+	if not paths is Array or paths.is_empty():
+		return
+	var fs := EditorInterface.get_resource_filesystem()
+	var todo := PackedStringArray()
+	for p in paths:
+		var path := res_path(str(p))
+		if FileAccess.file_exists(path):
+			fs.update_file(path)
+			todo.append(path)
+	if not todo.is_empty():
+		fs.reimport_files(todo)
